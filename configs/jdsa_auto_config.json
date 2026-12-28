@@ -1,0 +1,41 @@
+{
+  "study_name": "DeGroBench-JDSA",
+  "dotenv_path": ".env",
+  "output_root": "results/jdsa_auto",
+  "generated_tables_dir": "paper_jdsa/generated_tables",
+  "datasets": {
+    "ar_lsat_dev_paired": "data/paired/ar_lsat_paired_dev/ar_lsat_paired_one_per_question.jsonl",
+    "ar_lsat_test_paired": "data/paired/ar_lsat_paired/ar_lsat_paired_one_per_question.jsonl",
+    "mamo_complex_lp": "data/mamo/mamo_complex_lp_v1.0.1.jsonl",
+    "mira_confirmatory_120": "data/paired/mira_confirmatory_remaining_120.jsonl",
+    "draw_paired_300": "data/paired/draw_paired/draw_paired.jsonl"
+  },
+  "pilot": {
+    "ar_lsat_dev_pairs": 20,
+    "mamo_pilot_count": 30,
+    "max_budget_usd": 1.50
+  },
+  "scale": {
+    "ar_lsat_test_pairs": 0,
+    "mamo_test_start_index": 0,
+    "mamo_test_count": 211,
+    "include_mira120_for_new_models": true,
+    "max_budget_usd": 12.00
+  },
+  "methods": [
+    "self_review",
+    "grounded_self_review",
+    "llm_degro",
+    "degro_z3"
+  ],
+  "go_nogo_thresholds": {
+    "min_ok_rate": 0.90,
+    "max_parse_error_rate": 0.10,
+    "min_degro_specificity": 0.70,
+    "min_degro_recall": 0.40,
+    "max_ceiling_saturation_gsr": 0.96,
+    "notes": "Pilot PASSES only if parsing is reliable, DeGro achieves sound recall & specificity, and grounded_self_review is NOT already saturated (>96%), confirming strong benchmark discrimination before scaling to flagship models."
+  },
+  "bootstrap_samples": 10000,
+  "seed": 20270910
+}

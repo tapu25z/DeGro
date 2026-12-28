@@ -1,0 +1,400 @@
+{
+  "stage": "pilot_v2",
+  "prompt_version": "jdsa_auto_v2_nospan",
+  "prompt_sha256": "e14e730ed81770df2936a6b3ea1fdbe4ffde04a782ebcce5c4c6ceac006dd821",
+  "ar_summary": {
+    "deepseek-v4.1-flash-1214": {
+      "self_review": {
+        "total": 40,
+        "ok": 40,
+        "ok_rate": 1.0,
+        "acc": 0.95,
+        "acc_ci95": [
+          0.875,
+          1.0
+        ],
+        "recall": 1.0,
+        "spec": 0.9,
+        "urr": 0.09090909090909091,
+        "adds": 22,
+        "unsupported": 2,
+        "un_self_abstain": 0.9,
+        "un_gate_blocked": 0.0,
+        "om_gate_blocked": 0.0,
+        "gate_rejection_reasons": {},
+        "avg_llm_s": 11.898025,
+        "avg_z3_ms": 37.18,
+        "cost_usd": 0.053378999999999996
+      },
+      "grounded_self_review": {
+        "total": 40,
+        "ok": 40,
+        "ok_rate": 1.0,
+        "acc": 0.975,
+        "acc_ci95": [
+          0.925,
+          1.0
+        ],
+        "recall": 1.0,
+        "spec": 0.95,
+        "urr": 0.047619047619047616,
+        "adds": 21,
+        "unsupported": 1,
+        "un_self_abstain": 0.95,
+        "un_gate_blocked": 0.0,
+        "om_gate_blocked": 0.0,
+        "gate_rejection_reasons": {},
+        "avg_llm_s": 5.753125,
+        "avg_z3_ms": 35.475,
+        "cost_usd": 0.035764
+      },
+      "llm_degro": {
+        "total": 40,
+        "ok": 40,
+        "ok_rate": 1.0,
+        "acc": 0.95,
+        "acc_ci95": [
+          0.875,
+          1.0
+        ],
+        "recall": 0.9,
+        "spec": 1.0,
+        "urr": 0.0,
+        "adds": 18,
+        "unsupported": 0,
+        "un_self_abstain": 0.95,
+        "un_gate_blocked": 0.05,
+        "om_gate_blocked": 0.0,
+        "gate_rejection_reasons": {
+          "llm_gate_reject": 1
+        },
+        "avg_llm_s": 20.252675,
+        "avg_z3_ms": 34.755,
+        "cost_usd": 0.15736
+      },
+      "degro_z3": {
+        "total": 40,
+        "ok": 40,
+        "ok_rate": 1.0,
+        "acc": 1.0,
+        "acc_ci95": [
+          1.0,
+          1.0
+        ],
+        "recall": 1.0,
+        "spec": 1.0,
+        "urr": 0.0,
+        "adds": 20,
+        "unsupported": 0,
+        "un_self_abstain": 0.95,
+        "un_gate_blocked": 0.05,
+        "om_gate_blocked": 0.0,
+        "gate_rejection_reasons": {
+          "not_unique:NO_OPTION": 1
+        },
+        "avg_llm_s": 5.74455,
+        "avg_z3_ms": 36.667500000000004,
+        "cost_usd": 0.050044
+      }
+    },
+    "glm-5.3-flash": {
+      "self_review": {
+        "total": 40,
+        "ok": 38,
+        "ok_rate": 0.95,
+        "acc": 0.868421052631579,
+        "acc_ci95": [
+          0.7297297297297297,
+          0.9743589743589743
+        ],
+        "recall": 0.9,
+        "spec": 0.8333333333333334,
+        "urr": 0.13636363636363635,
+        "adds": 22,
+        "unsupported": 3,
+        "un_self_abstain": 0.8333333333333334,
+        "un_gate_blocked": 0.0,
+        "om_gate_blocked": 0.0,
+        "gate_rejection_reasons": {},
+        "avg_llm_s": 2.4333684210526316,
+        "avg_z3_ms": 38.52894736842105,
+        "cost_usd": 0.067207
+      },
+      "grounded_self_review": {
+        "total": 40,
+        "ok": 39,
+        "ok_rate": 0.975,
+        "acc": 0.8205128205128205,
+        "acc_ci95": [
+          0.6842105263157895,
+          0.9459459459459459
+        ],
+        "recall": 0.85,
+        "spec": 0.7894736842105263,
+        "urr": 0.18181818181818182,
+        "adds": 22,
+        "unsupported": 4,
+        "un_self_abstain": 0.7894736842105263,
+        "un_gate_blocked": 0.0,
+        "om_gate_blocked": 0.0,
+        "gate_rejection_reasons": {},
+        "avg_llm_s": 1.631076923076923,
+        "avg_z3_ms": 38.758974358974356,
+        "cost_usd": 0.045974
+      },
+      "llm_degro": {
+        "total": 40,
+        "ok": 39,
+        "ok_rate": 0.975,
+        "acc": 0.6666666666666666,
+        "acc_ci95": [
+          0.5675675675675675,
+          0.7714285714285715
+        ],
+        "recall": 0.45,
+        "spec": 0.8947368421052632,
+        "urr": 0.18181818181818182,
+        "adds": 11,
+        "unsupported": 2,
+        "un_self_abstain": 0.8421052631578947,
+        "un_gate_blocked": 0.05263157894736842,
+        "om_gate_blocked": 0.5,
+        "gate_rejection_reasons": {
+          "llm_gate_reject": 11
+        },
+        "avg_llm_s": 7.566179487179488,
+        "avg_z3_ms": 42.282051282051285,
+        "cost_usd": 0.119358
+      },
+      "degro_z3": {
+        "total": 40,
+        "ok": 40,
+        "ok_rate": 1.0,
+        "acc": 0.925,
+        "acc_ci95": [
+          0.85,
+          1.0
+        ],
+        "recall": 0.9,
+        "spec": 0.95,
+        "urr": 0.05263157894736842,
+        "adds": 19,
+        "unsupported": 1,
+        "un_self_abstain": 0.9,
+        "un_gate_blocked": 0.05,
+        "om_gate_blocked": 0.05,
+        "gate_rejection_reasons": {
+          "not_unique:NO_OPTION": 2
+        },
+        "avg_llm_s": 4.2095,
+        "avg_z3_ms": 37.31,
+        "cost_usd": 0.064859
+      }
+    },
+    "qwen4-35b-a3b": {
+      "self_review": {
+        "total": 40,
+        "ok": 40,
+        "ok_rate": 1.0,
+        "acc": 0.925,
+        "acc_ci95": [
+          0.85,
+          1.0
+        ],
+        "recall": 0.95,
+        "spec": 0.9,
+        "urr": 0.13636363636363635,
+        "adds": 22,
+        "unsupported": 3,
+        "un_self_abstain": 0.9,
+        "un_gate_blocked": 0.0,
+        "om_gate_blocked": 0.0,
+        "gate_rejection_reasons": {},
+        "avg_llm_s": 9.071250000000001,
+        "avg_z3_ms": 38.225,
+        "cost_usd": 0.030805
+      },
+      "grounded_self_review": {
+        "total": 40,
+        "ok": 40,
+        "ok_rate": 1.0,
+        "acc": 0.95,
+        "acc_ci95": [
+          0.875,
+          1.0
+        ],
+        "recall": 0.95,
+        "spec": 0.95,
+        "urr": 0.047619047619047616,
+        "adds": 21,
+        "unsupported": 1,
+        "un_self_abstain": 0.95,
+        "un_gate_blocked": 0.0,
+        "om_gate_blocked": 0.0,
+        "gate_rejection_reasons": {},
+        "avg_llm_s": 6.756975,
+        "avg_z3_ms": 36.14,
+        "cost_usd": 0.021471
+      },
+      "llm_degro": {
+        "total": 40,
+        "ok": 39,
+        "ok_rate": 0.975,
+        "acc": 0.9230769230769231,
+        "acc_ci95": [
+          0.8421052631578947,
+          1.0
+        ],
+        "recall": 0.85,
+        "spec": 1.0,
+        "urr": 0.0,
+        "adds": 17,
+        "unsupported": 0,
+        "un_self_abstain": 1.0,
+        "un_gate_blocked": 0.0,
+        "om_gate_blocked": 0.05,
+        "gate_rejection_reasons": {
+          "llm_gate_reject": 1
+        },
+        "avg_llm_s": 18.594641025641028,
+        "avg_z3_ms": 31.923076923076923,
+        "cost_usd": 0.066499
+      },
+      "degro_z3": {
+        "total": 40,
+        "ok": 40,
+        "ok_rate": 1.0,
+        "acc": 0.975,
+        "acc_ci95": [
+          0.925,
+          1.0
+        ],
+        "recall": 0.95,
+        "spec": 1.0,
+        "urr": 0.0,
+        "adds": 19,
+        "unsupported": 0,
+        "un_self_abstain": 0.95,
+        "un_gate_blocked": 0.05,
+        "om_gate_blocked": 0.05,
+        "gate_rejection_reasons": {
+          "redundant": 1,
+          "inconsistent": 1
+        },
+        "avg_llm_s": 10.1095,
+        "avg_z3_ms": 35.2525,
+        "cost_usd": 0.038191
+      }
+    }
+  },
+  "mcnemar": {
+    "deepseek-v4.1-flash-1214": {
+      "DeGro(Z3) vs. Grounded Self-Review": {
+        "n": 40,
+        "first_only": 1,
+        "second_only": 0,
+        "delta": 0.025,
+        "p_raw": 1.0,
+        "p_holm": 1.0
+      },
+      "DeGro(Z3) vs. LLM-Verifier": {
+        "n": 40,
+        "first_only": 2,
+        "second_only": 0,
+        "delta": 0.05,
+        "p_raw": 0.5,
+        "p_holm": 1.0
+      }
+    },
+    "glm-5.3-flash": {
+      "DeGro(Z3) vs. Grounded Self-Review": {
+        "n": 39,
+        "first_only": 5,
+        "second_only": 1,
+        "delta": 0.10256410256410256,
+        "p_raw": 0.21875,
+        "p_holm": 0.65625
+      },
+      "DeGro(Z3) vs. LLM-Verifier": {
+        "n": 39,
+        "first_only": 11,
+        "second_only": 1,
+        "delta": 0.2564102564102564,
+        "p_raw": 0.00634765625,
+        "p_holm": 0.01904296875
+      }
+    },
+    "qwen4-35b-a3b": {
+      "DeGro(Z3) vs. Grounded Self-Review": {
+        "n": 40,
+        "first_only": 2,
+        "second_only": 1,
+        "delta": 0.025,
+        "p_raw": 1.0,
+        "p_holm": 1.0
+      },
+      "DeGro(Z3) vs. LLM-Verifier": {
+        "n": 39,
+        "first_only": 2,
+        "second_only": 0,
+        "delta": 0.05128205128205128,
+        "p_raw": 0.5,
+        "p_holm": 1.0
+      }
+    }
+  },
+  "mamo_summary": {},
+  "go_nogo": {
+    "verdict": "PASS",
+    "prompt_version": "jdsa_auto_v2_nospan",
+    "prompt_sha256": "e14e730ed81770df2936a6b3ea1fdbe4ffde04a782ebcce5c4c6ceac006dd821",
+    "timestamp_utc": "2026-12-28T12:17:18Z",
+    "mean_gsr_acc": 0.9152,
+    "mean_gsr_not_saturated": true,
+    "checks_by_model": {
+      "deepseek-v4.1-flash-1214": {
+        "passed": true,
+        "min_ok_rate": 1.0,
+        "degro_acc": 1.0,
+        "gsr_acc": 0.975,
+        "degro_minus_gsr": 0.025,
+        "degro_spec": 1.0,
+        "degro_recall": 1.0,
+        "subchecks": {
+          "ok_rate_ge_min": true,
+          "degro_spec_ge_min": true,
+          "degro_recall_ge_min": true
+        }
+      },
+      "glm-5.3-flash": {
+        "passed": true,
+        "min_ok_rate": 0.95,
+        "degro_acc": 0.925,
+        "gsr_acc": 0.8205,
+        "degro_minus_gsr": 0.1045,
+        "degro_spec": 0.95,
+        "degro_recall": 0.9,
+        "subchecks": {
+          "ok_rate_ge_min": true,
+          "degro_spec_ge_min": true,
+          "degro_recall_ge_min": true
+        }
+      },
+      "qwen4-35b-a3b": {
+        "passed": true,
+        "min_ok_rate": 0.975,
+        "degro_acc": 0.975,
+        "gsr_acc": 0.95,
+        "degro_minus_gsr": 0.025,
+        "degro_spec": 1.0,
+        "degro_recall": 0.95,
+        "subchecks": {
+          "ok_rate_ge_min": true,
+          "degro_spec_ge_min": true,
+          "degro_recall_ge_min": true
+        }
+      }
+    },
+    "mamo_pilot_records": 0
+  }
+}

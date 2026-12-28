@@ -1,0 +1,51 @@
+{
+  "input": "data/ar_lsat/development.jsonl",
+  "input_rows": 40,
+  "model": "Qwen/Qwen4-35B-A3B",
+  "reasoning_effort": "medium",
+  "formalization_status_counts": {
+    "UNIQUE": 27,
+    "NOT_SUPPORTED": 1,
+    "API_OR_JSON_ERROR": 9,
+    "MULTIPLE_OPTIONS": 3
+  },
+  "unique_count": 27,
+  "unique_precision": 1.0,
+  "overall_gold_correct": 27,
+  "avg_llm_s": 13.4,
+  "avg_z3_ms": 58.5,
+  "prompt_tokens": 30280,
+  "completion_tokens": 71561,
+  "est_cost_usd": 0.0276,
+  "pair_stats": {
+    "skip_sent_setup_sentence": 7,
+    "certified_no_option_indeterminate": 28,
+    "skip_reduced_UNIQUE": 59,
+    "questions_with_certified_pair": 25,
+    "skip_gold_NOT_SUPPORTED": 1,
+    "skip_gold_API_OR_JSON_ERROR": 9,
+    "skip_gold_MULTIPLE_OPTIONS": 3,
+    "gold_questions_with_no_multiple_options_pair": 2,
+    "certified_multiple_options": 32,
+    "skip_sent_intro_sentence": 12,
+    "skip_sent_header_sentence": 7
+  },
+  "total_certified_pairs_all": 60,
+  "total_certified_pairs_one_per_question": 25,
+  "unique_games_in_one_per_question": 6,
+  "ambiguity_mode_distribution_one_per_question": {
+    "NO_OPTION_INDETERMINATE": 15,
+    "MULTIPLE_OPTIONS": 10
+  },
+  "question_type_distribution_one_per_question": {
+    "MUST_TRUE": 6,
+    "CANNOT_TRUE": 9,
+    "COULD_FALSE": 1,
+    "COULD_TRUE": 9
+  },
+  "sha256": {
+    "gold_specs": "eef0396325016ce7c24de14fd34684a03b746e682f5596eef228a0c1835a249e",
+    "all_candidates": "e339182a2ea35a4eec1d1a54252175164486893d8e21f90243219ea8575cdf6e",
+    "one_per_question": "b533e46a85f5150a5a03cdd36c519f923b9fc73525df6739a17d9c7bb4a2a0a2"
+  }
+}

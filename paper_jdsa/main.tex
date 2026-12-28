@@ -1,0 +1,886 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% International Journal of Data Science and Analytics (JDSA)       %%
+%% Springer Nature LaTeX Authoring Template (sn-jnl)                %%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}% Math and Physical Sciences Numbered Reference Style
+
+%%%% Standard Packages
+\usepackage{graphicx}%
+\usepackage{multirow}%
+\usepackage{amsmath,amssymb,amsfonts}%
+\usepackage{amsthm}%
+\usepackage{mathrsfs}%
+\usepackage[title]{appendix}%
+\usepackage{xcolor}%
+\usepackage{textcomp}%
+\usepackage{manyfoot}%
+\usepackage{booktabs}%
+\usepackage{algorithm}%
+\usepackage{algorithmicx}%
+\usepackage{algpseudocode}%
+\usepackage{listings}%
+\usepackage{tabularx}%
+\usepackage{array}%
+\usepackage{colortbl}%
+
+%%%% Theorem / Remark Styles
+\theoremstyle{plain}%
+\newtheorem{theorem}{Theorem}%
+\newtheorem{proposition}[theorem]{Proposition}%
+
+\theoremstyle{remark}%
+\newtheorem{example}{Example}%
+\newtheorem{remark}{Remark}%
+
+\theoremstyle{definition}%
+\newtheorem{definition}{Definition}%
+
+%%%% Local Macros
+\definecolor{degrotableblue}{HTML}{EBF0FA}
+\newcommand{\method}{\textsc{DeGro}}
+\newcommand{\status}[1]{\textsc{#1}}
+\newcommand{\code}[1]{{\footnotesize\ttfamily #1}}
+\newcommand{\sha}[2]{\begin{tabular}[t]{@{}l@{}}{\scriptsize\ttfamily #1}\\[-2pt]{\scriptsize\ttfamily #2}\end{tabular}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\raggedbottom
+
+\begin{document}
+
+\title[DeGro: Target Determinacy Verification and Grounded Repair]{DeGro: Target Determinacy Verification and Grounded Repair for Executable Mathematical Reasoning}
+
+%%=============================================================%%
+%% Authors & Affiliations                                      %%
+%%=============================================================%%
+
+\author*[1]{\fnm{Tay} \sur{Bui}}\email{24521589@gm.uit.edu.vn}
+
+\author[1]{\fnm{Son} \sur{Nguyen Thanh}}\email{24521572@gm.uit.edu.vn}
+
+\author[1]{\fnm{Kiet} \sur{Van Nguyen}}\email{kietnv@uit.edu.vn}
+
+\affil*[1]{\orgdiv{Faculty of Information Science and Engineering}, \orgname{University of Information Technology, Vietnam National University Ho Chi Minh City}, \orgaddress{\city{Ho Chi Minh City}, \country{Vietnam}}}
+
+%%==================================%%
+%% Abstract (150--250 words)        %%
+%%==================================%%
+
+\abstract{Executable mathematical and analytical reasoning systems can run cleanly while encoding an underconstrained or mistranslated problem. Execution checks catch syntax and runtime failures but cannot establish whether the encoded constraints uniquely determine the requested answer. We present \emph{DeGro} and a multi-domain diagnostic benchmark suite (\emph{DeGroBench}) for target determinacy verification, source-grounded repair, and selective abstention across algebraic systems, discrete logic and scheduling CSPs, and prescriptive optimization. Given a structured specification, DeGro uses Z3 to detect target ambiguity; it accepts a proposed repair only if it cites supporting source text and passes formal consistency, non-redundancy, and restored-determinacy gates, and otherwise abstains. Across controlled algebraic pairs (MIRA-360, DRAW-Paired, and an eight-model, six-family evaluation on MIRA-120), DeGro's full gated controller improves repair-or-abstain accuracy over grounded self-review while reaching $100.0\%$ specificity on MIRA-120 and lowering unsupported additions. Extending to discrete logic and scheduling CSPs (AR-LSAT-Paired; 165 Z3-certified locked test pairs across 39 games), DeGro outperforms an LLM-as-verifier baseline across all three evaluated model families (DeepSeek~V4.1~Flash, GLM~5.3~Flash, and Qwen4~35B-A3B; up to $+21.7$ percentage points, Holm $p=1.6\times 10^{-15}$) while running $2.4$--$3.0\times$ faster and $2.0$--$2.9\times$ cheaper, with Z3 checks adding only $9$--$42$\,ms. Auditing 633 runs on real prescriptive optimization problems (Mamo Complex\_LP) further reveals that $32.4\%$ of solver-executed \textsc{optimal} outputs are wrong, with $43.4\%$ of these errors ($64.3\%$ for DeepSeek) caused solely by omitted implicit integrality constraints, while NL4Opt deletion experiments delineate the geometric boundary where missing linear constraints shift optimal vertices ($89.7\%$) rather than causing unboundedness.}
+
+\keywords{Neuro-symbolic reasoning, Target determinacy, Formal verification, Grounded repair, Abstention, Prescriptive analytics, Benchmark evaluation}
+
+\maketitle
+
+%%=============================================================%%
+%% Section 1: Introduction                                     %%
+%%=============================================================%%
+
+\section{Introduction}\label{sec:intro}
+
+Large language models increasingly delegate mathematical computation to programs and symbolic solvers. Program-aided reasoning reduces arithmetic errors, while systems such as SymCode generate self-contained symbolic programs and repair execution failures~\cite{gao2023pal,nezhad2026symcode}. Successful execution, however, does not establish that the encoded constraints determine the requested answer. A program may run and return a value even when its formalization admits several values of the target.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\textwidth]{figure/fig1.png}
+\caption{An executable but target-ambiguous formalization caused by an omitted constraint. The source specifies both total tickets ($a+s=120$) and total revenue ($15a+9s=1440$), but the incomplete model retains only $a+s=120$. Although the program executes cleanly, two feasible assignments ($a=70$ and $a=100$) yield different target values, showing that executability does not imply target determinacy.}
+\label{fig:motivation}
+\end{figure}
+
+Figure~\ref{fig:motivation} illustrates the failure mode. The source states both the total number of tickets and the total revenue, but the executable formalization retains only $a+s=120$. Both $(a,s)=(70,50)$ and $(100,20)$ satisfy this incomplete model while giving different values of the requested number of adult tickets. We call this condition \emph{target ambiguity}: feasible assignments disagree on the requested quantity. It concerns the target rather than uniqueness of the entire assignment, since freedom in other variables need not affect the answer.
+
+Detecting ambiguity does not establish how to resolve it. The same model faithfully represents the shorter source ``Ten tasks are divided between A and B. How many does A receive?'' For the complete source, adding $a=b+2$ recovers an omitted relation; for the shorter source, the same addition fabricates information. The formalization and solver verdict are identical, but the correct action changes with source support. A repair policy must therefore distinguish evidence that the target is ambiguous from evidence that a particular constraint is justified.
+
+We propose \method{}, a neuro-symbolic framework that separates these two decisions. It first constructs two renamed copies of a generated specification and asks whether both can satisfy the constraints while disagreeing on the target. A satisfying query provides auditable evidence of ambiguity. The agent then proposes a constraint with supporting source text, and acceptance checks require consistency, non-redundancy, and restored target determinacy. If no admissible repair is found, the agent abstains. The solver guarantee concerns the encoded specification: even a determinate target can be wrong when the target or constraints were mistranslated.
+
+We evaluate this framework at two complementary levels. A controlled paired benchmark holds the formalization and diagnostic fixed while varying source support, testing whether the policy repairs a supported omission and abstains on its underspecified counterpart. Human-verified natural-error studies then examine representation coverage, ambiguity detection, and successful grounded repair separately. The controlled results show improved repair-or-abstain decisions, while the natural errors expose a substantial gap between detecting ambiguity and repairing its cause. We also test whether concrete witness assignments improve decisions beyond the solver verdict. In all experiments, DeGro is evaluated conditional on the source problem and an available candidate \textsc{ModelSpec}; we do not evaluate executable-code generation or a code-to-\textsc{ModelSpec} adapter, and therefore make no end-to-end improvement claim over SymCode.
+
+\begin{remark}[Core Takeaway]
+DeGro checks whether the encoded constraints determine the requested target, requires cited source support and formal validation for repairs, and otherwise abstains.
+\end{remark}
+
+\noindent\textbf{Research questions.} Our investigation is organized around three research questions:
+\begin{itemize}
+    \item \textbf{(RQ1) Decision quality and tradeoffs.} How do target-determinacy diagnosis and source grounding affect repair-or-abstain accuracy and the tradeoff between supported repair and unsupported additions?
+    \item \textbf{(RQ2) Paired source sensitivity.} When the formalization and diagnostic are held fixed, can an agent both repair the source-supported omission and abstain on the underspecified member of the same pair?
+    \item \textbf{(RQ3) Practical bottlenecks.} How do representation coverage, ambiguity detection, and grounded repair limit effectiveness on natural errors, and do concrete witnesses improve controlled repair decisions beyond the verdict?
+\end{itemize}
+
+\noindent\textbf{Main contributions.} Our work makes three contributions:
+\begin{enumerate}
+    \item \textbf{A target-determinacy-guided repair-or-abstain framework.} We introduce DeGro, which combines two-copy target-determinacy diagnosis with source-grounded repair, deterministic acceptance gates, and explicit abstention (RQ1).
+    \item \textbf{Multi-domain paired benchmarks and natural-error audits (\textsc{DeGroBench}).} Alongside MIRA-Math and DRAW-Paired (300 natural algebra word-problem pairs), we introduce \emph{AR-LSAT-Paired} (165 Z3-certified locked test pairs across 39 discrete logic and scheduling games, plus a disjoint 25-pair development split) and conduct solver-backed natural-error audits on MATH-500, ALG514, Mamo Complex\_LP (211 prescriptive optimization problems across three model families), and NL4Opt (RQ2--RQ3).
+    \item \textbf{A multi-stage empirical audit of executable reasoning.} We separate representation coverage, ambiguity detection, mechanistic gate-versus-verdict contributions, solver runtime and inconclusiveness overhead, and grounded repair across eight language models spanning six model families; we also identify key boundary conditions including exact-substring conservatism on paraphrased word problems, span-citation laundering under verdict pressure, implicit integrality omissions in prescriptive optimization, and shifted-optimum failures in linear programming (RQ3).
+\end{enumerate}
+The formal guarantee concerns the encoded specification $F$; the empirical answers concern model and policy behavior.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figure/pipeline-degro.png}
+\caption{Overview of DeGro's two-stage target-determinacy diagnosis and grounded-repair pipeline. Stage~I checks satisfiability and compares the target across two renamed copies, producing \status{inconsistent}, \status{unknown}, \status{determinate}, or \status{ambiguous}. Ambiguous specifications enter Stage~II, where a grounded policy proposes a source-supported candidate constraint validated by deterministic acceptance gates.}
+\label{fig:workflow}
+\end{figure}
+
+%%=============================================================%%
+%% Section 2: Related Work                                     %%
+%%=============================================================%%
+
+\section{Related Work}\label{sec:related}
+
+\subsection{Executable Mathematical Reasoning}
+PAL and Program-of-Thoughts separate language-based reasoning from program execution to reduce computational errors~\cite{gao2023pal,chen2023pot}. MathCoder and ToRA integrate code and tool calls into mathematical problem solving~\cite{wang2024mathcoder,gou2024tora}, while faithful chain-of-thought connects generated rationales to executable symbolic procedures~\cite{lyu2023faithful}. Declarative neuro-symbolic frameworks such as SatLM~\cite{ye2023satlm} and Logic-LM~\cite{pan2023logiclm} offload constraint satisfaction and analytical reasoning (including AR-LSAT~\cite{zhong2022arlsat}) to external SAT/SMT solvers, using syntax and execution error messages for self-refinement. Similarly, SymCode represents mathematical reasoning as a SymPy program and repairs programmatic failures via execution feedback~\cite{nezhad2026symcode}, while prescriptive-analytics benchmarks such as NL4Opt~\cite{ramamonjison2023nl4opt} and Mamo~\cite{huang2024mamo} evaluate translating business and operations-research descriptions into optimization solver models. These approaches motivate an additional check after successful execution. A generated artifact may run cleanly and return a value even though its constraints admit other values of the requested quantity or omit implicit domain assumptions. DeGro checks target determinacy on the encoded feasible region and routes ambiguous specifications to grounded repair or abstention.
+
+Outcome verification and process supervision assess candidate solutions or intermediate reasoning steps~\cite{cobbe2021verifiers,uesato2022feedback,lightman2023verify}. Self-Refine uses model-generated feedback, and CRITIC incorporates external tools into revision~\cite{madaan2023selfrefine,gou2024critic}; evidence on intrinsic self-correction shows the limits of revision without reliable external feedback~\cite{huang2024selfcorrect}. DeGro contributes a specific solver observation: two feasible assignments disagree on the target. This observation establishes ambiguity under the representation, independently of the predicted answer, but does not identify which source constraint should be added.
+
+\subsection{Symbolic Diagnosis and Relational Verification}
+Recent work addresses semantic failures that survive execution. ReLoop tests optimization formulations through solver-based parameter perturbations~\cite{lian2026reloop}. SymDiag translates reasoning steps into constraints and uses satisfiability and entailment checks to localize defects, with a Self-Auditor to distinguish translation errors from reasoning errors~\cite{cui2026symdiag}. Minimal-core-guided repair instead returns an unsatisfiable subset of generated constraints as evidence for revising inconsistent translations~\cite{sarkar2026cores,liffiton2008mus}. DeGro focuses on a complementary condition: the specification is satisfiable, but its feasible assignments disagree on the requested target. Its diagnosis concerns the specification as a whole rather than the validity of individual derivation steps, and its additive repair policy requires support from the original source.
+
+The two-copy construction builds on self-composition and product programs, which reduce relational verification to queries over renamed copies~\cite{barthe2004selfcomposition,terauchi2005safety,barthe2011product}. DeGro instantiates this established technique as target agreement across feasible assignments. Agreement on the target is weaker than uniqueness of the full assignment: nuisance variables may remain free without making the answer ambiguous. Counterexample-guided refinement and synthesis likewise use solver evidence to guide changes~\cite{clarke2000cegar,solarlezama2006cegis}. Here, however, a counterexample refutes target determinacy without supplying a semantically justified edit. Our contribution is the integration of this diagnosis with a source-sensitive repair policy and its evaluation, rather than a new relational verification primitive.
+
+\subsection{Grounded Repair, Abstention, and Faithfulness}
+Classical diagnosis, abductive inference, and formal model repair provide foundations for identifying defects and modifying specifications to satisfy a desired property~\cite{reiter1987diagnosis,dillig2013abduction,attie2008modelrepair}. LLM-based repair extends this direction to declarative formal specifications~\cite{alhanahnah2024alloyrepair}. Restoring determinacy alone is insufficient in our setting, since a guessed equality can force a unique target. DeGro therefore requests a source-supported constraint and checks consistency, non-redundancy, and restored determinacy before acceptance. These formal gates verify the effect of the edit; source support remains a separate semantic requirement.
+
+Selective prediction studies when to withhold an answer under a risk--coverage tradeoff~\cite{elyaniv2010foundations,geifman2017selective}, and semantic uncertainty estimates uncertainty in language-model outputs~\cite{kuhn2023semantic}. DeGro bases its repair-or-abstain decision on two distinct questions: whether the encoded target is determinate and whether the source supports a constraint that resolves ambiguity. MIRA-Math is directly relevant because it evaluates requesting and integrating necessary missing information~\cite{albateh2026mira}. We adapt its validated latent states into matched sources with identical formalizations but different support for repair, isolating the decision to recover an omitted relation or abstain from unsupported completion.
+
+Autoformalization also separates formal validity from preservation of natural-language meaning~\cite{wu2022autoformalization,azerbayev2023proofnet}. Positioning DeGro within the taxonomy of autoformalization failures clarifies its exact scope: prior methods primarily target (i)~syntax and runtime execution errors~\cite{gao2023pal,nezhad2026symcode,pan2023logiclm}, (ii)~over-constrained or inconsistent translations diagnosed via minimal unsatisfiable cores~\cite{sarkar2026cores,liffiton2008mus}, or (iii)~determinate-but-mistranslated formulations detected by behavioral perturbation or step auditing~\cite{lian2026reloop,cui2026symdiag}. DeGro targets the complementary fourth failure mode: \emph{satisfiable target-ambiguous underformalization}, where the encoded model runs cleanly yet omits a target-critical source constraint or implicit domain restriction. DeGro's guarantee remains representation-relative: a determinate specification can still contain a wrong target or an unsupported constraint. Our paired and human-verified natural-error evaluations therefore distinguish determinacy diagnosis, grounded repair, and answer accuracy rather than treating a solver verdict as proof of source-to-formal faithfulness.
+
+%%=============================================================%%
+%% Section 3: Methodology                                      %%
+%%=============================================================%%
+
+\section{Methodology}\label{sec:method}
+
+DeGro checks whether a candidate mathematical specification determines the requested target. Its evaluated interface is the pair $(P,F)$: the source problem $P$ and an available \textsc{ModelSpec} $F$. The upstream mechanism that produced $F$ may be a direct autoformalizer, a program adapter, or another reasoning system; it is not part of the controlled intervention evaluated here. Stage~I diagnoses target ambiguity using a symbolic solver. Stage~II attempts to resolve an ambiguous target by adding a constraint with source provenance, or abstains if no candidate is accepted. Figure~\ref{fig:workflow} summarizes this component boundary.
+
+\subsection{Problem Setup and Target Determinacy}
+Given a natural-language problem $P$ and a candidate specification $F=(V,D,C,q)$, $V$ is the set of variables, $D$ their domains, $C$ the constraints, and $q(V)$ the requested expression. Its feasible assignments are
+\begin{equation}
+\mathrm{Sol}(F)=\{m\mid m\models D\land C\}.
+\label{eq:solutions}
+\end{equation}
+
+\begin{definition}[Target Determinacy]
+For a satisfiable specification $F=(V,D,C,q)$, the target $q$ is \emph{determinate} when every feasible assignment gives the same target value:
+\begin{equation}
+\mathrm{Det}(F,q)\iff
+\forall m_1,m_2\in\mathrm{Sol}(F),\quad q(m_1)=q(m_2).
+\label{eq:determinacy}
+\end{equation}
+\end{definition}
+
+Target determinacy does not require a unique assignment to all variables. For example, $x=5,y\geq0$ fixes the target $q=x$ even though $y$ remains free. An inconsistent specification is reported separately and never receives a determinacy certificate.
+
+The specification is stored as a typed \textsc{ModelSpec}: a structured record of variable sorts and bounds, source-linked constraints, and the target. Computational and verification backends consume this same representation, avoiding discrepancies between independently generated programs. The supported fragment includes integer, real, and Boolean variables, arithmetic equalities and inequalities, finite domains, and selected modular constraints.
+
+The certificate concerns $F$, not whether $F$ correctly represents $P$. Wrong or extra constraints can fix a target while mistranslating the source. DeGro therefore repairs only ambiguous specifications by adding constraints; correcting a determinate but incorrect representation is outside its scope.
+
+\subsection{Stage I: Target-Determinacy Diagnosis}
+DeGro first checks whether $D\land C$ is satisfiable. An unsatisfiable result yields \status{inconsistent}; a timeout or inconclusive solver result yields \status{unknown}. If the specification is satisfiable, DeGro constructs two copies with disjoint variable names and asks whether they can produce different target values:
+\begin{equation}
+\Phi(F,q)=F^{(1)}\land F^{(2)}\land
+q(V^{(1)})\neq q(V^{(2)}).
+\label{eq:query}
+\end{equation}
+If $\Phi$ is satisfiable, its projections form a \emph{target-divergent witness pair}, and the status is \status{ambiguous}. If $\Phi$ is unsatisfiable, the status is \status{determinate}, since the initial check has already established that $F$ has a solution. Unsupported representations yield \status{unsupported} before solver verification. Only \status{ambiguous} enters Stage~II. Algorithm~\ref{alg:verify} details the verification procedure.
+
+\begin{algorithm}[t]
+\caption{Target-determinacy verification}
+\label{alg:verify}
+\begin{algorithmic}[1]
+\Require Typed specification $F=(V,D,C,q)$
+\Ensure Status and optional witness pair
+\State $r_0 \gets \Call{CheckSat}{D\land C}$
+\If{$r_0 = \textsc{unsat}$}
+    \State \Return \textsc{inconsistent}
+\EndIf
+\If{$r_0 \neq \textsc{sat}$}
+    \State \Return \textsc{unknown}
+\EndIf
+\State $\Phi \gets F^{(1)} \land F^{(2)} \land (q^{(1)} \neq q^{(2)})$ using disjoint copies
+\State $(r_1, M) \gets \Call{CheckSat}{\Phi}$
+\If{$r_1 = \textsc{unsat}$}
+    \State \Return \textsc{determinate}
+\EndIf
+\If{$r_1 \neq \textsc{sat}$}
+    \State \Return \textsc{unknown}
+\EndIf
+\State \Return $\textsc{ambiguous}, \Call{ProjectWitnesses}{M}$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{proposition}[Soundness of Target-Determinacy Verification]\label{prop:soundness}
+Assuming semantics-preserving compilation and a sound solver for the supported theory, $\mathrm{SAT}(F)$ together with $\mathrm{UNSAT}(\Phi(F,q))$ establishes $\mathrm{Det}(F,q)$: any two feasible assignments with different targets would satisfy Eq.~\eqref{eq:query}, contradicting unsatisfiability. Conversely, a satisfying assignment to $\Phi(F,q)$ projects to two feasible witnesses with distinct target values, refuting $\mathrm{Det}(F,q)$.
+\end{proposition}
+
+Timeout and \status{unknown} outcomes provide no certificate. Our implementation uses a restricted expression compiler and separate variable maps for the two Z3 copies~\cite{demoura2008z3}.
+
+\subsection{Stage II: Grounded Repair or Abstention}
+The verifier retains the target-divergent witness pair as a certificate, but the default repair prompt receives only the source problem, the encoded constraints and target, and the typed \status{ambiguous} verdict. It returns either \status{add-constraint} with an exact supporting source span (or a permitted domain rule), or \status{abstain}. It receives neither the hidden gold target nor the missing gold constraint. An additional ablation exposes the concrete witnesses to test whether their values help beyond the verdict; they do not improve decisions on the present benchmark. In either variant, the model must recover a relation from the source rather than select a witness as correct.
+
+\paragraph{Acceptance gate.}
+For a proposed constraint $c$ and a frozen set $\mathcal{R}$ of permitted domain-semantics rules, the deterministic gate accepts $c$ only when
+\begin{align}
+\mathrm{Accept}(c)\iff{}&\mathrm{Compiles}(c)\land
+\mathrm{Provenance}(c,P,\mathcal{R})\nonumber\\
+&\land\mathrm{SAT}(F\land c)\land\neg(F\models c)
+\land\mathrm{Det}(F\land c,q).
+\label{eq:accept}
+\end{align}
+These checks require that the candidate compile, cite a source span occurring in $P$ or a rule in $\mathcal{R}$, preserve consistency, add a non-redundant restriction, and restore target determinacy. Compilation failures and inconclusive checks do not permit acceptance.
+
+Provenance is an auditable check, not a proof that the constraint correctly expresses the cited text. Passing the gate therefore establishes valid provenance and determinacy under the repaired specification, rather than semantic correctness with respect to $P$. Semantic source support and functional correctness are evaluated separately for repair credit; an incorrect translation or unsupported target pin does not earn credit merely by passing the gate.
+
+\paragraph{Bounded repair.}
+For an ambiguous case, DeGro asks the model to propose a repair or abstain. An accepted constraint is committed, completing the repair process. If the model abstains or the proposal is rejected, the process ends with \status{no-admissible-repair-found}, and $F$ is preserved. The proposed constraint must restore target determinacy; supported but insufficient additions are rejected. Failure to find an admissible repair does not prove that the source is underspecified: the model may have missed a relation already present in the source.
+
+\paragraph{Controller policy.}
+Table~\ref{tab:policy} maps verifier states to agent actions. A determinate result permits an answer scoped to the current specification, including an accepted repair when present. In interactive use, failure to find a repair can trigger clarification or abstention; the benchmark scores abstention because no clarification channel is available. Inconsistent, unknown, and unsupported states require distinct fallbacks rather than being treated as ambiguous inputs. The parser, compiler, solver, and gate form the trusted boundary; the language model only proposes specifications and repairs. Logs retain solver verdicts, witnesses, proposals, cited support, and rejection reasons for auditing.
+
+\begin{table}[t]
+\centering
+\caption{Controller semantics for DeGro integration.}
+\label{tab:policy}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Verifier state & Evidence & Controller action\\
+\midrule
+Determinate & $F$ sat, $\Phi$ unsat & Answer with scope\\
+Ambiguous & Targets disagree & Grounded repair\\
+Inconsistent & $F$ unsat & Revise encoding\\
+Unknown & Solver inconclusive & Fallback/escalate\\
+Unsupported & Outside fragment & Alternate tool\\
+No repair found & No accepted candidate & Ask or abstain\\
+\botrule
+\end{tabular}
+\end{table}
+
+%%=============================================================%%
+%% Section 4: Experiments and Results                          %%
+%%=============================================================%%
+
+\section{Experiments and Results}\label{sec:experiments}
+
+\subsection{Setup}
+
+\subsubsection{Evaluation Scope}
+We evaluate repair policies along three complementary dimensions: (i)~\emph{diagnostic guidance}, whether a solver-produced target-ambiguity verdict improves revision; (ii)~\emph{source grounding}, whether exact source evidence prevents unsupported additions; and (iii)~\emph{repair-or-abstain behavior}, whether a policy repairs a supported omission while withholding an edit when the source is genuinely underspecified. The first two dimensions address RQ1, whereas repair-or-abstain behavior on matched sources directly addresses RQ2.
+
+\subsubsection{Baselines}
+To evaluate the effectiveness of \method{}, we compare it against representative repair policies that use weaker diagnostic or grounding signals. All methods receive the same source, current constraints, and target; begin from the same initial formalization; and use the same repair budget. Differences therefore reflect the feedback and repair policy rather than initial-generation quality. We consider the following baselines:
+\begin{itemize}
+    \item \textbf{Self-review.} The model revises the formalization using the source and current artifact, but receives no explicit solver diagnosis and is not required to ground an added constraint in the source.
+    \item \textbf{Grounded self-review.} The model follows the same exact-span grounding rule used by \method{}, so every introduced constraint must cite supporting source text. It receives no solver feedback, isolating grounding without determinacy guidance.
+    \item \textbf{Determinacy-guided repair.} The model receives the typed \status{ambiguous} verdict but no exact-span grounding requirement. This baseline isolates the effect of determinacy feedback without source-grounded control.
+\end{itemize}
+
+\subsubsection{Models}
+We evaluate all four policies with GPT-OSS 20B and GPT-OSS 120B~\cite{openai2025gptoss}, and Nemotron 3 Nano 30B~\cite{nvidia2025nemotronnano}. All models use the same cases, frozen prompt, temperature 1.0, and repair budget.
+
+\subsubsection{Metrics}
+\noindent\textbf{Accuracy.} Our primary metric (also referred to as final decision accuracy, FDA, in extended appendix tables) counts a decision as correct when the method produces a grounded, functionally correct repair for an omission case or abstains on an underspecified case. Because each controlled pair contains one case of each type, accuracy is equivalently computed as
+\begin{equation}
+\mathrm{Accuracy}=\frac{\mathrm{Recall}+\mathrm{Specificity}}{2}.
+\end{equation}
+
+\noindent\textbf{Recall and specificity.} Recall (repair success rate, RSR) measures the proportion of omission cases repaired correctly, whereas specificity (correct abstention rate, CAR) measures the proportion of underspecified cases on which the method correctly abstains. We omit the false-positive rate because it is exactly $1-\mathrm{Specificity}$.
+
+\noindent\textbf{Unsupported repair rate.} URR (or UR) is the share of proposed additions lacking source support and is reported with recall to account for abstention. Semantic, functional, and grounded outcomes remain separate. Accuracy comparisons use exact paired McNemar tests with Holm correction across models; percentage-point intervals use 10,000 pair-cluster bootstrap resamples.
+
+\subsection{Datasets}
+We evaluate on two matched-pair benchmarks: 360 MIRA-Math pairs across six controlled mathematical families and 300 DRAW-Paired test pairs derived from natural algebra word problems. Figure~\ref{fig:dataset_composition} summarizes their composition.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\textwidth]{figure/dataset_composition.pdf}
+\caption{Paired benchmark composition. DRAW-Paired contributes 300 pairs constructed from natural algebra word-problem sources; MIRA-Math contributes six 60-pair families: linear separation (LIN), rank-deficient systems (RANK), path sums (PATH), Chinese-remainder reconstruction (CRT), moment constraints (MOM), and geometry (GEO). Every pair yields one \status{omission} and one \status{underspecified} case.}
+\label{fig:dataset_composition}
+\end{figure}
+
+Both benchmarks use the same construction. Removing one target-critical constraint yields a satisfiable but target-ambiguous specification shared by both members of a pair. The \status{omission} source retains the supporting fact and should be repaired; the \status{underspecified} source removes it and should trigger abstention. In MIRA-Math, the missing fact is provided by the dataset and every retained pair passes satisfiability, ambiguity, and restored-determinacy checks~\cite{albateh2026mira}. DRAW-Paired applies this design to 300 author-reviewed test pairs constructed from natural algebra word problems in DRAW-1K~\cite{upadhyay2017derivations}. All supporting spans and deletions were author-reviewed. Full split, filtering, and provenance details are reported in Appendices~\ref{app:paired}--\ref{app:draw}.
+
+\subsection{Main Paired Results}
+
+\begin{table}[t]
+\centering
+\caption{Main paired experiments on MIRA-360 (360 pairs, 720 cases across six families) and DRAW-Paired (300 author-reviewed test pairs, 600 cases). Values are percentages. Accuracy is primary; recall and specificity decompose repair and abstention, and URR measures unsupported additions among proposed additions. Shaded rows denote DeGro; bold accuracy marks the best policy within each model and dataset.}
+\label{tab:main}
+\scriptsize
+\setlength{\tabcolsep}{1.9pt}
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+ & & \multicolumn{4}{c}{\textbf{MIRA-Math}} & \multicolumn{4}{c}{\textbf{DRAW-Paired}}\\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}
+\textbf{Model} & \textbf{Method} & Acc.$\uparrow$ & Recall$\uparrow$ & Spec.$\uparrow$ & URR$\downarrow$ & Acc.$\uparrow$ & Recall$\uparrow$ & Spec.$\uparrow$ & URR$\downarrow$\\
+\midrule
+GPT-OSS & Self-review & 90.6 & 93.1 & 88.1 & 14.5 & 73.8 & 66.7 & 81.0 & 43.3\\
+20B & Grounded self-review & 91.7 & 94.7 & 88.6 & 11.2 & 73.3 & 62.3 & 84.3 & 43.8\\
+ & Determinacy-guided & 92.6 & 88.1 & 97.2 & 7.9 & 73.7 & 57.0 & 90.3 & 46.1\\
+ & \cellcolor{degrotableblue}\textbf{DeGro (ours)} & \cellcolor{degrotableblue}\textbf{96.3} & \cellcolor{degrotableblue}93.3 & \cellcolor{degrotableblue}99.2 & \cellcolor{degrotableblue}2.9 & \cellcolor{degrotableblue}\textbf{79.2} & \cellcolor{degrotableblue}66.7 & \cellcolor{degrotableblue}91.7 & \cellcolor{degrotableblue}36.3\\
+\midrule
+GPT-OSS & Self-review & 78.6 & 99.4 & 57.8 & 29.9 & 72.0 & 68.3 & 75.7 & 44.1\\
+120B & Grounded self-review & 89.6 & 96.7 & 82.5 & 15.5 & 69.0 & 54.0 & 84.0 & 51.1\\
+ & Determinacy-guided & 92.4 & 98.6 & 86.1 & 13.4 & \textbf{77.8} & 69.3 & 86.3 & 37.5\\
+ & \cellcolor{degrotableblue}\textbf{DeGro (ours)} & \cellcolor{degrotableblue}\textbf{96.1} & \cellcolor{degrotableblue}97.8 & \cellcolor{degrotableblue}94.4 & \cellcolor{degrotableblue}6.4 & \cellcolor{degrotableblue}\textbf{77.8} & \cellcolor{degrotableblue}63.7 & \cellcolor{degrotableblue}92.0 & \cellcolor{degrotableblue}38.8\\
+\midrule
+Nemotron & Self-review & 83.9 & 76.1 & 91.7 & 25.5 & 63.5 & 44.7 & 82.3 & 59.0\\
+Nano 30B & Grounded self-review & 86.7 & 75.0 & 98.3 & 4.6 & 60.7 & 35.7 & 85.7 & 61.9\\
+ & Determinacy-guided & 72.9 & 53.9 & 91.9 & 27.3 & 63.3 & 34.7 & 92.0 & 55.4\\
+ & \cellcolor{degrotableblue}\textbf{DeGro (ours)} & \cellcolor{degrotableblue}\textbf{89.6} & \cellcolor{degrotableblue}79.4 & \cellcolor{degrotableblue}99.7 & \cellcolor{degrotableblue}1.0 & \cellcolor{degrotableblue}\textbf{70.8} & \cellcolor{degrotableblue}48.3 & \cellcolor{degrotableblue}93.3 & \cellcolor{degrotableblue}44.4\\
+\botrule
+\end{tabular}
+\end{table}
+
+\paragraph{MIRA-Math.}
+Table~\ref{tab:main} reports the MIRA-Math aggregate. DeGro achieves the highest accuracy for all three models, improving over grounded self-review by 2.9--6.5 points; all comparisons remain significant after Holm correction. Full confidence intervals, fixed 120-pair confirmatory splits, and exact tests appear in Appendix~\ref{app:extended}.
+
+\paragraph{Grounding trade-off.}
+DeGro lowers URR and raises specificity for all three models while broadly preserving recall. Thus the reduction in unsupported additions does not merely reflect universal abstention.
+
+\paragraph{DRAW-Paired.}
+On DRAW-Paired (300 test pairs evaluated from the beginning), raw prompt-level DeGro improves accuracy over grounded self-review by 5.8--10.2 points across models, with all comparisons significant after Holm correction. Enforcing the oracle-free Stage~II deterministic Z3 acceptance gate (Eq.~\eqref{eq:accept}) rejects unsupported additions on underspecified cases and raises DeGro further to 79.8\% for 20B (specificity 93.0\%, $p=9.3\times 10^{-5}$), 79.0\% for 120B (specificity 94.3\%, $p=7.1\times 10^{-10}$, breaking the raw tie with determinacy-guided repair at 77.8\%), and 73.2\% for Nemotron Nano 30B (specificity 98.0\%, $p=1.7\times 10^{-9}$). Full confidence intervals, cross-family modern-model comparisons, and provenance details appear in Section~\ref{sec:mira120_six} and Appendix~\ref{app:draw}.
+
+%%=============================================================%%
+%% Section 5: Analysis                                         %%
+%%=============================================================%%
+
+\section{Analysis}\label{sec:analysis}
+
+\subsection{Natural-Error Analysis}
+We additionally evaluate naturally occurring formalization errors rather than injected omissions. GPT-OSS 20B generates one structured specification for each problem, and two reviewers verify the resulting semantic labels. We retain 292 conclusive MATH-500 cases and 503 ALG514 cases; Section~\ref{sec:coverage} reports the excluded cases separately.
+
+On MATH-500, 24 specifications contain a source-supported, target-critical omission. DeGro detects 21 of them (87.5\% recall), but only one is repaired successfully end to end. It increases answer accuracy from 49.3\% (144/292) to 53.8\% (157/292), with 16 paired changes favoring DeGro and three favoring the structured baseline (exact McNemar $p=.0044$). The low repair count shows that detecting ambiguity is easier than converting it into a correct grounded edit. Detailed per-category counts appear in Appendix~\ref{app:natural}.
+
+On ALG514~\cite{upadhyay2017derivations}, 503 of 514 cases are supported by the current representation. Structured Solver and DeGro obtain 94.2\% and 94.4\% accuracy, respectively. Nine numerically acceptable outputs still contain a human-verified semantic error, showing that answer accuracy alone can hide representation mistakes. Overall, the natural-error study supports DeGro mainly as a diagnostic and routing mechanism; reliable automatic repair remains the main bottleneck.
+
+\subsection{Family-Level Analysis}
+Across MIRA-360 (Table~\ref{tab:main}), a bare determinacy verdict on GPT-OSS~20B raises specificity to 97.2\% while lowering recall to 88.1\%; adding source grounding in DeGro restores recall to 93.3\%, reaches 99.2\% specificity (100.0\% with Stage~II gate enforcement), and cuts unsupported additions from 11.2\% to 2.9\% relative to grounded self-review. For GPT-OSS~120B, DeGro raises specificity from 82.5\% to 94.4\% (100.0\% gated, lifting aggregate accuracy to 98.9\%) and recall from 96.7\% to 97.8\%, while reducing unsupported additions from 15.5\% to 6.4\% (1.1\% gated). Crucially, however, family-level gains are not uniform.
+
+\begin{table}[t]
+\centering
+\caption{Accuracy (\%) by problem family across MIRA-360 (60 pairs / 120 cases per family) and DRAW-Paired algebra (300 pairs / 600 cases). GSR denotes grounded self-review; bold marks the higher score within each model and family.}
+\label{tab:family}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{GPT-OSS 20B}} & \multicolumn{2}{c}{\textbf{GPT-OSS 120B}} & \multicolumn{2}{c}{\textbf{Nemotron Nano}}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+\textbf{Family} & \textbf{GSR} & \textbf{DeGro} & \textbf{GSR} & \textbf{DeGro} & \textbf{GSR} & \textbf{DeGro}\\
+\midrule
+CRT reconstruction       & \textbf{100.0} & 99.2 & 99.2 & \textbf{100.0} & 93.3 & \textbf{94.2}\\
+Graph path sums          & 96.7  & \textbf{99.2} & 88.3 & \textbf{97.5} & 95.0 & \textbf{96.7}\\
+Linear separation        & 76.7  & \textbf{97.5} & 85.0 & \textbf{90.8} & \textbf{98.3} & 97.5\\
+Moment constraints       & 88.3  & \textbf{97.5} & 79.2 & \textbf{95.0} & 96.7 & \textbf{99.2}\\
+Rank-deficient systems   & \textbf{94.2}  & 87.5 & 90.0 & \textbf{95.0} & 64.2 & 64.2\\
+Geometry                 & 94.2  & \textbf{96.7} & 95.8 & \textbf{98.3} & 72.5 & \textbf{85.8}\\
+Algebra (DRAW-Paired)    & 73.3  & \textbf{79.2} & 69.0 & \textbf{77.8} & 60.7 & \textbf{70.8}\\
+\botrule
+\end{tabular}
+\end{table}
+
+Decomposing Table~\ref{tab:family} into recall and specificity reveals three distinct structural regimes that explain both \emph{why} families diverge and \emph{how} to mitigate failure modes:
+\begin{itemize}
+    \item \textbf{Over-insertion regimes (Linear separation, Moment constraints, Graph path sums):} Under grounded self-review, GPT-OSS models suffer severe specificity collapse on linear separation (63.3\% on 20B; 70.0\% on 120B) and moment constraints (76.7\% on 20B; 58.3\% on 120B) because verbose contextual statements invite plausible but unstated equations. DeGro's determinacy verdict and grounding directly suppress these hallucinations, raising specificity to 95.0--100.0\% (20B) and 81.7--95.0\% (120B) and producing the largest accuracy gains ($+9.2$ to $+20.8$\,pp).
+    \item \textbf{Coupled-algebra recall bottleneck (Rank-deficient systems):} On rank-deficient systems, specificity is already saturated at 95.0--100.0\% across all three models, so errors come almost exclusively from low recall (28.3\% on Nemotron Nano; 88.3\% dropping to 75.0\% on 20B). Because the omitted relation couples multiple shared variables rather than binding an isolated symbol, smaller models struggle to synthesize the exact algebraic combination and abstain conservatively. Two concrete mitigations address this regime: increasing model capacity (120B improves from 90.0\% to 95.0\%) or prompting explicit algebraic source-coverage comparison (Appendix~\ref{app:extended}, Table~\ref{tab:refinement}, which raises Nemotron Nano recall from 52.0\% to 90.0\% and accuracy from 75.5\% to 95.0\% on a 100-pair stress set).
+    \item \textbf{Linguistic paraphrasing and domain translation (Geometry, DRAW-Paired):} Coordinate geometry exposes formula-translation gaps on weaker models (Nemotron Nano recall jumps from 50.0\% to 73.3\% once Z3 flags ambiguity), whereas DRAW-Paired natural word problems combine multi-clause paraphrasing with implicit domain priors (e.g., ``a two-digit number''), lowering both recall and specificity relative to templated families. Lower URR alone therefore never establishes reliability; recall, specificity, and family structure must be read together.
+\end{itemize}
+
+\subsection{Witness Ablation}
+On the 100-pair development set, DeGro scores 98.5\% accuracy versus 97.5\% with witnesses (five versus three discordances favoring DeGro; Holm-adjusted $p=.727$). A minimal witness raises recall by six points over a bare verdict, also non-significantly ($p=.714$). Concrete assignments therefore add no measurable benefit here: the typed verdict can be exposed by default and witnesses retained for audit or harder cases.
+
+\begin{table}[t]
+\centering
+\caption{GPT-OSS 20B ablation on 100 development pairs (\%). Concrete witnesses do not improve accuracy over DeGro without witnesses.}
+\label{tab:ablation}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Method} & \textbf{Recall} & \textbf{Spec.} & \textbf{Acc.}\\
+\midrule
+Self-review              & 92 & 84  & 88.0\\
+Bare verdict             & 87 & 97  & 92.0\\
+Minimal witness          & 93 & 93  & 93.0\\
+Target witnesses         & 86 & 94  & 90.0\\
+Minimal witness + ground & 97 & 99  & 98.0\\
+\rowcolor{degrotableblue}
+\textbf{DeGro}           & 97 & 100 & \textbf{98.5}\\
+DeGro + witnesses        & 97 & 98  & 97.5\\
+\botrule
+\end{tabular}
+\end{table}
+
+Every development instance contains one target-critical omission, so the determinacy verdict already localizes the relevant defect. Witness assignments add tokens but little useful information on this set; they may still help with harder specifications containing several omissions or many nuisance variables.
+
+\subsection{Substituting LLM Judgments for Z3-Based Verification}
+To test whether an LLM can replace Z3 for verification and gate checking, we substitute LLM judgments for Z3's ambiguity verdict and repair gate on the same 720 MIRA-360 cases while retaining Z3 strictly as the offline evaluation oracle.
+
+\begin{table}[t]
+\centering
+\caption{Z3-backed DeGro (raw prompt decision and full Stage~II gated controller) versus LLM-as-verifier on MIRA-360 (720 cases per model). \emph{LLM (all)} counts JSON format/parse failures as incorrect; \emph{LLM (OK)} excludes failed calls.}
+\label{tab:llm_verifier}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{DeGro raw} & \textbf{DeGro gated} & \textbf{LLM (all)} & \textbf{LLM (OK)} & \textbf{Err.}\\
+\midrule
+GPT-OSS 20B & 96.3\% & \textbf{96.7\%} & 92.1\% & 94.4\% & 18\\
+GPT-OSS 120B & 96.1\% & \textbf{98.9\%} & 97.1\% & 97.1\% & 0\\
+Nemotron Nano 30B & 89.6\% & \textbf{89.7\%} & 80.7\% & 83.5\% & 24\\
+\botrule
+\end{tabular}
+\end{table}
+
+As shown in Table~\ref{tab:llm_verifier}, replacing Z3 with LLM verification degrades strict accuracy on GPT-OSS~20B ($96.3\%$ to $92.1\%$, $-4.2$\,pp; $94.4\%$ on the 702 parsed calls) and Nemotron~Nano~30B ($89.6\%$ to $80.7\%$, $-8.9$\,pp; $83.5\%$ on 696 parsed calls), largely because Stage~I LLM verification emits unparseable text on 18 and 24 cases, respectively, and rejects valid repairs in Stage~II. On GPT-OSS~120B, raw LLM verification ($97.1\%$) slightly exceeds raw prompt-only DeGro ($96.1\%$), but once DeGro's deterministic Stage~II Z3 gate is enforced (rejecting 20 unsupported/redundant additions on underspecified cases), DeGro reaches $98.9\%$ with zero verification parse errors and no additional LLM calls. Moreover, Section~\ref{sec:ar_lsat} demonstrates that on multi-constraint discrete logic CSPs (AR-LSAT-Paired), Z3 outperforms LLM-as-verifier across all three tested modern models while running $2.4$--$3.0\times$ faster.
+
+\subsection{Coverage Analysis}\label{sec:coverage}
+To measure the representation bottleneck preceding verification, GPT-OSS 20B directly generated one shared candidate \textsc{ModelSpec} for each MATH-500 problem~\cite{hendrycks2021math}. No executable program or code-to-specification adapter was used. Of 500 specifications, 292 (58.4\%) parsed, reached the solver, and produced a conclusive verdict; Table~\ref{tab:coverage} accounts for every exclusion.
+
+\begin{table}[t]
+\centering
+\caption{Frozen MATH-500 cohort accounting for all 500 shared initial structured specifications.}
+\label{tab:coverage}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Outcome} & \textbf{Count} & \textbf{Share (\%)}\\
+\midrule
+Conclusive         & 292 & 58.4\\
+Solver unsupported & 112 & 22.4\\
+Model unsupported  & 65  & 13.0\\
+Call error         & 13  & 2.6\\
+Inconsistent       & 9   & 1.8\\
+Solver unknown     & 9   & 1.8\\
+\midrule
+\textbf{Total}     & \textbf{500} & \textbf{100.0}\\
+\botrule
+\end{tabular}
+\end{table}
+
+Coverage and natural-error performance answer different questions. Coverage measures whether a problem can be represented and decided by the current pipeline; natural-error analysis measures DeGro's behavior after a usable specification exists. Thus the MATH-500 accuracy above is conditional on the 292 conclusive cases, while the remaining 208 cases expose representation, solver, or execution limitations. Reporting both prevents conditional performance from hiding 41.6\% of the benchmark.
+
+\paragraph{Solver inconclusiveness and runtime overhead.}
+Across the entire multi-domain benchmark suite, Z3 inconclusiveness (\status{unknown} or timeout) is rare and adds negligible computational overhead: $0/2880$ ($0.0\%$) on MIRA-360 initial checks, $0/3960$ ($0.0\%$) on AR-LSAT-Paired locked test runs, $8/633$ ($1.26\%$: 5 DeepSeek, 1 GLM, 2 Qwen4) on Mamo Complex\_LP optimization models, and $9/500$ ($1.80\%$) on open-ended MATH-500 problems. On Stage~II candidate repairs, Z3 verification averages $9$--$15$\,ms on algebraic specifications (MIRA-120, DRAW-Paired), $40$--$42$\,ms on multi-constraint discrete CSPs (AR-LSAT-Paired), and $42$--$241$\,ms on prescriptive optimization models (Mamo Complex\_LP)---consistently $<1.5\%$ of LLM inference latency ($1.0$--$38.8$\,s). Notably, providing the typed Z3 ambiguity verdict often \emph{reduces} total wall-clock LLM latency compared with grounded self-review (e.g., $3.58$\,s vs.\ $5.59$\,s on DeepSeek~V4.1~Flash MIRA-120, $-36\%$; $2.99$\,s vs.\ $3.25$\,s on GPT-OSS~120B MIRA-120; $29.88$\,s vs.\ $31.36$\,s on GPT-OSS~120B DRAW-Paired) by eliminating redundant self-checking loops.
+
+\subsection{Cross-Family Scaling and Gate-vs-Verdict Decomposition}\label{sec:mira120_six}
+
+To test generalization across diverse modern model architectures and isolate \emph{which} component of DeGro drives gains over grounded self-review, we consolidate eight models spanning six distinct families---OpenAI (GPT-OSS~20B and 120B), NVIDIA (Nemotron~3~Nano~30B and Nemotron~3~Super), Google (Gemma~4~31B), DeepSeek (DeepSeek~V4.1~Flash), Zhipu (GLM~5.3~Flash), and Qwen (Qwen4~35B-A3B)---on the exact frozen 120-pair confirmatory MIRA split using the identical prompt hash (\code{eafed6be...}) and scorer (7,680 evaluations total). Table~\ref{tab:mira120_six} separates prompt-only DeGro (\emph{raw}) from the full oracle-free controller with deterministic Stage~II Z3 gate enforcement (\emph{gated}, Eq.~\eqref{eq:accept}).
+
+\begin{table}[t]
+\centering
+\caption{Unified eight-model, six-family comparison on the frozen MIRA-120 confirmatory split (120 pairs, 240 cases per policy; \%). \emph{DeGro raw} scores the LLM proposal before Stage~II gating; \emph{DeGro gated} enforces the oracle-free deterministic Z3 acceptance gate (Eq.~\eqref{eq:accept}), blocking unsupported/redundant additions (Blk). LLM latency reflects Ollama Cloud for the first five models and Modal API for the last three; Z3 latency on Modal runs is $12.5$--$15.1$\,ms.}
+\label{tab:mira120_six}
+\scriptsize
+\setlength{\tabcolsep}{1.5pt}
+\begin{tabular}{@{}llrrrrrrr@{}}
+\toprule
+\textbf{Model (Family)} & \textbf{Method} & Acc.$\uparrow$ & Rec.$\uparrow$ & Spec.$\uparrow$ & URR$\downarrow$ & Blk & LLM(s) & Z3(ms)\\
+\midrule
+GPT-OSS 20B & Grounded SR & 90.0 & 100.0 & 80.0 & 16.7 & --- & 7.66 & ---\\
+(OpenAI) & DeGro (raw) & 95.0 & 92.5 & 97.5 & 4.3 & 0 & 8.11 & ---\\
+ & \cellcolor{degrotableblue}\textbf{DeGro (gated)} & \cellcolor{degrotableblue}\textbf{96.3} & \cellcolor{degrotableblue}92.5 & \cellcolor{degrotableblue}100.0 & \cellcolor{degrotableblue}1.8 & \cellcolor{degrotableblue}3 & \cellcolor{degrotableblue}8.11 & \cellcolor{degrotableblue}---\\
+\midrule
+GPT-OSS 120B & Grounded SR & 87.5 & 95.8 & 79.2 & 17.9 & --- & 3.25 & ---\\
+(OpenAI) & DeGro (raw) & 93.8 & 97.5 & 90.0 & 10.7 & 0 & 2.99 & ---\\
+ & \cellcolor{degrotableblue}\textbf{DeGro (gated)} & \cellcolor{degrotableblue}\textbf{98.8} & \cellcolor{degrotableblue}97.5 & \cellcolor{degrotableblue}100.0 & \cellcolor{degrotableblue}1.7 & \cellcolor{degrotableblue}12 & \cellcolor{degrotableblue}2.99 & \cellcolor{degrotableblue}---\\
+\midrule
+Nemotron Nano & Grounded SR & 89.6 & 80.8 & 98.3 & 3.0 & --- & 11.08 & ---\\
+30B (NVIDIA) & \cellcolor{degrotableblue}\textbf{DeGro (raw/gated)} & \cellcolor{degrotableblue}\textbf{90.8} & \cellcolor{degrotableblue}81.7 & \cellcolor{degrotableblue}100.0 & \cellcolor{degrotableblue}1.0 & \cellcolor{degrotableblue}0 & \cellcolor{degrotableblue}11.63 & \cellcolor{degrotableblue}---\\
+\midrule
+Nemotron Super & Grounded SR & 86.3 & 74.2 & 98.3 & 4.3 & --- & 33.29 & ---\\
+(NVIDIA) & DeGro (raw) & 90.8 & 84.2 & 97.5 & 4.7 & 0 & 38.79 & ---\\
+ & \cellcolor{degrotableblue}\textbf{DeGro (gated)} & \cellcolor{degrotableblue}\textbf{92.1} & \cellcolor{degrotableblue}84.2 & \cellcolor{degrotableblue}100.0 & \cellcolor{degrotableblue}1.9 & \cellcolor{degrotableblue}3 & \cellcolor{degrotableblue}38.79 & \cellcolor{degrotableblue}---\\
+\midrule
+Gemma 4 31B & Grounded SR & 97.9 & 100.0 & 95.8 & 4.0 & --- & 10.29 & ---\\
+(Google) & DeGro (raw) & 97.5 & 100.0 & 95.0 & 4.8 & 0 & 11.28 & ---\\
+ & \cellcolor{degrotableblue}\textbf{DeGro (gated)} & \cellcolor{degrotableblue}\textbf{100.0} & \cellcolor{degrotableblue}100.0 & \cellcolor{degrotableblue}100.0 & \cellcolor{degrotableblue}0.0 & \cellcolor{degrotableblue}6 & \cellcolor{degrotableblue}11.28 & \cellcolor{degrotableblue}---\\
+\midrule
+DeepSeek V4.1 & Grounded SR & 94.1 & 100.0 & 88.2 & 10.4 & --- & 5.59 & 14.5\\
+Flash (DeepSeek) & \cellcolor{degrotableblue}\textbf{DeGro (raw/gated)} & \cellcolor{degrotableblue}\textbf{100.0} & \cellcolor{degrotableblue}100.0 & \cellcolor{degrotableblue}100.0 & \cellcolor{degrotableblue}0.0 & \cellcolor{degrotableblue}0 & \cellcolor{degrotableblue}3.58 & \cellcolor{degrotableblue}14.4\\
+\midrule
+GLM 5.3 Flash & Grounded SR & 95.4 & 99.2 & 91.7 & 7.8 & --- & 1.06 & 13.3\\
+(Zhipu) & DeGro (raw) & 95.4 & 100.0 & 90.8 & 8.4 & 0 & 1.03 & 14.0\\
+ & \cellcolor{degrotableblue}\textbf{DeGro (gated)} & \cellcolor{degrotableblue}\textbf{100.0} & \cellcolor{degrotableblue}100.0 & \cellcolor{degrotableblue}100.0 & \cellcolor{degrotableblue}0.0 & \cellcolor{degrotableblue}11 & \cellcolor{degrotableblue}1.03 & \cellcolor{degrotableblue}14.0\\
+\midrule
+Qwen4 35B-A3B & Grounded SR & \textbf{100.0} & 100.0 & 100.0 & 0.0 & --- & 2.69 & 12.5\\
+(Qwen) & \cellcolor{degrotableblue}DeGro (raw/gated) & \cellcolor{degrotableblue}99.6 & \cellcolor{degrotableblue}99.2 & \cellcolor{degrotableblue}100.0 & \cellcolor{degrotableblue}0.8 & \cellcolor{degrotableblue}0 & \cellcolor{degrotableblue}2.94 & \cellcolor{degrotableblue}14.2\\
+\botrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:mira120_six} provides a clean mechanistic answer to why DeGro outperforms grounded self-review across architectures---and achieves \textbf{100.0\% specificity across all eight models} (0 accepted unsupported additions across 960 underspecified evaluations, slashing URR to $0.0$--$1.9\%$):
+\begin{itemize}
+    \item \textbf{Stage~I verdict effect (DeepSeek~V4.1~Flash, GPT-OSS~20B, Nemotron~Super):} On DeepSeek~V4.1~Flash, DeGro jumps from $94.1\%$ to $100.0\%$ ($+5.86$\,pp; 14 wins vs.\ 0 losses, exact McNemar $p=.000122$, Holm-8 $p=.000855$) with zero gate rejections---showing that the solver ambiguity verdict alone resolves all 14 errors while cutting LLM latency by $36\%$ ($5.59$\,s to $3.58$\,s). Similarly, Nemotron~Super gains $+4.6$\,pp raw ($+5.8$\,pp gated, 22 vs.\ 8, $p=.016$) primarily by recovering 10\,pp of missed omission recall once alerted that the target is ambiguous.
+    \item \textbf{Stage~II deterministic gate effect (GPT-OSS~120B, Gemma~4~31B, GLM~5.3~Flash):} On GLM~5.3~Flash and Gemma~4~31B, raw DeGro ties grounded self-review ($95.4\%$ and $97.5\%$), but activating the oracle-free Z3 acceptance gate raises both to $100.0\%$ (GLM: $+4.62$\,pp, 11/0, Holm-8 $p=.00586$; Gemma~4: $+2.08$\,pp, 5/0) by blocking redundant or non-compilable additions (e.g., \code{e01 \% 1 == 0}, \code{int(a)}) on underspecified cases. On GPT-OSS~120B, Stage~I and Stage~II act synergistically: raw DeGro lifts accuracy from $87.5\%$ to $93.8\%$ ($+6.3$\,pp), and the Stage~II gate blocks all 12 remaining unsupported additions to reach $98.8\%$ ($+11.3$\,pp; 28/1, Holm-8 $p=8.9\times 10^{-7}$).
+    \item \textbf{Algebraic saturation motivates harder domains (Qwen4~35B-A3B):} Newer reasoning models saturate templated MIRA-120 at $99.6$--$100.0\%$, directly motivating non-templated natural algebra word problems (Table~\ref{tab:draw256_five}), multi-constraint discrete logic (Section~\ref{sec:ar_lsat}), and prescriptive optimization (Section~\ref{sec:prescriptive}), where the same model drops to $87.3$--$90.8\%$, $91.9$--$96.9\%$, and $59.7\%$, respectively.
+\end{itemize}
+
+\paragraph{Non-saturated natural algebra word problems (DRAW-256 across five models).}
+To test whether modern 2026 architectures also saturate natural-language algebra, we evaluate GLM~5.3~Flash and Qwen4~35B-A3B alongside the three legacy models on the exact matched 256-pair retained initial DRAW-Paired cohort (512 cases per policy; Table~\ref{tab:draw256_five}).\footnote{DeepSeek~V4.1~Flash reached the Modal API proxy quota mid-run on DRAW-256 and is excluded from Table~\ref{tab:draw256_five} to preserve exact per-model completeness.} Unlike templated MIRA-120, DRAW-256 remains clearly non-saturated ($81.8$--$90.8\%$ even for modern reasoning models). DeGro's full gated controller beats grounded self-review on \emph{all five models} ($+1.2$ to $+11.9$\,pp) while lowering URR on all five models and reducing wall-clock LLM latency on four of five models (Z3 adds just $9.2$--$9.8$\,ms). Notably, on Qwen4~35B-A3B, ungrounded determinacy-guided repair reaches $90.8\%$ versus $88.7\%$ for gated DeGro and $87.3\%$ for grounded self-review: strict contiguous-substring grounding introduces over-abstention on paraphrased multi-clause word problems (recall drops from $83.2\%$ to $76.2\%$ under GSR, partially recovered to $78.9\%$ by DeGro's Z3 verdict). Thus, while the Z3 ambiguity verdict consistently improves both ungrounded ($90.4\%\to 90.8\%$) and grounded ($87.3\%\to 88.7\%$) policies, relaxing exact-substring matching to entailment-verified spans is an important direction for paraphrased natural text.
+
+\begin{table}[t]
+\centering
+\caption{Matched five-model, four-family comparison on the frozen 256-pair retained initial DRAW-Paired cohort (512 cases per policy; \%). \emph{DeGro (gated)} enforces the oracle-free Stage~II Z3 gate (Eq.~\eqref{eq:accept}), blocking unsupported additions (Blk) and improving over grounded self-review on all five models while lowering wall-clock LLM latency on four of five.}
+\label{tab:draw256_five}
+\scriptsize
+\setlength{\tabcolsep}{1.5pt}
+\begin{tabular}{@{}llrrrrrrr@{}}
+\toprule
+\textbf{Model (Family)} & \textbf{Method} & Acc.$\uparrow$ & Rec.$\uparrow$ & Spec.$\uparrow$ & URR$\downarrow$ & Blk & LLM(s) & Z3(ms)\\
+\midrule
+GPT-OSS 20B & Grounded SR & 73.2 & 62.5 & 84.0 & 44.1 & --- & 37.22 & ---\\
+(OpenAI) & DeGro (raw) & 78.7 & 66.4 & 91.0 & 37.0 & 0 & 36.22 & ---\\
+ & \cellcolor{degrotableblue}\textbf{DeGro (gated)} & \cellcolor{degrotableblue}\textbf{79.5} & \cellcolor{degrotableblue}66.4 & \cellcolor{degrotableblue}92.6 & \cellcolor{degrotableblue}36.1 & \cellcolor{degrotableblue}4 & \cellcolor{degrotableblue}36.22 & \cellcolor{degrotableblue}---\\
+\midrule
+GPT-OSS 120B & Grounded SR & 68.8 & 52.3 & 85.2 & 52.0 & --- & 34.49 & ---\\
+(OpenAI) & DeGro (raw) & 78.3 & 64.1 & 92.6 & 38.3 & 0 & 32.81 & ---\\
+ & \cellcolor{degrotableblue}\textbf{DeGro (gated)} & \cellcolor{degrotableblue}\textbf{79.7} & \cellcolor{degrotableblue}64.1 & \cellcolor{degrotableblue}95.3 & \cellcolor{degrotableblue}36.7 & \cellcolor{degrotableblue}7 & \cellcolor{degrotableblue}32.81 & \cellcolor{degrotableblue}---\\
+\midrule
+Nemotron Nano & Grounded SR & 60.5 & 35.2 & 85.9 & 62.2 & --- & 38.24 & ---\\
+30B (NVIDIA) & DeGro (raw) & 70.1 & 46.9 & 93.4 & 45.5 & 0 & 36.80 & ---\\
+ & \cellcolor{degrotableblue}\textbf{DeGro (gated)} & \cellcolor{degrotableblue}\textbf{72.5} & \cellcolor{degrotableblue}46.9 & \cellcolor{degrotableblue}98.0 & \cellcolor{degrotableblue}42.3 & \cellcolor{degrotableblue}12 & \cellcolor{degrotableblue}36.80 & \cellcolor{degrotableblue}---\\
+\midrule
+GLM 5.3 Flash & Grounded SR & 82.0 & 70.2 & 93.7 & 33.9 & --- & 1.14 & 9.2\\
+(Zhipu) & DeGro (raw) & 81.8 & 71.9 & 91.7 & 33.3 & 0 & 0.94 & 9.2\\
+ & \cellcolor{degrotableblue}\textbf{DeGro (gated)} & \cellcolor{degrotableblue}\textbf{83.2} & \cellcolor{degrotableblue}71.9 & \cellcolor{degrotableblue}94.5 & \cellcolor{degrotableblue}30.0 & \cellcolor{degrotableblue}7 & \cellcolor{degrotableblue}0.94 & \cellcolor{degrotableblue}9.2\\
+\midrule
+Qwen4 35B-A3B & Grounded SR & 87.3 & 76.2 & 98.4 & 24.4 & --- & 1.85 & 9.0\\
+(Qwen) & Det.-guided & \textbf{90.8} & 83.2 & 98.4 & 18.1 & --- & 1.95 & 8.8\\
+ & DeGro (raw) & 88.5 & 78.9 & 98.0 & 22.6 & 0 & 2.12 & 9.8\\
+ & \cellcolor{degrotableblue}DeGro (gated) & \cellcolor{degrotableblue}88.7 & \cellcolor{degrotableblue}78.9 & \cellcolor{degrotableblue}98.4 & \cellcolor{degrotableblue}21.7 & \cellcolor{degrotableblue}1 & \cellcolor{degrotableblue}2.12 & \cellcolor{degrotableblue}9.8\\
+\botrule
+\end{tabular}
+\end{table}
+
+\subsection{Discrete Logic and Scheduling CSPs: AR-LSAT-Paired}\label{sec:ar_lsat}
+
+To test whether target-determinacy verification extends beyond small algebraic equation systems to multi-constraint discrete logic and scheduling problems---and whether Z3 outperforms LLM-based verification as constraint complexity grows---we construct \emph{AR-LSAT-Paired} from the official AR-LSAT benchmark~\cite{zhong2022arlsat}. We first formalize all 230 test-split problems using Qwen4 35B-A3B into Z3 CSP specifications with per-constraint sentence provenance. Of 177 specifications certified \status{unique} by Z3, 168 match the official gold answer ($94.92\%$ precision; average Z3 verification time $60.0$\,ms versus $11.53$\,s for LLM formalization).
+
+Deleting a standalone rule sentence from a gold-verified specification exposes \emph{two dual modes of discrete target indeterminacy} on a satisfiable base $F^-$: (i)~\status{multiple\_options} on existential queries (\status{could\_true}, \status{could\_false}), where relaxing constraints makes $\geq 2$ options feasible; and (ii)~\status{no\_option\_indeterminate} on universal queries (\status{must\_true}, \status{cannot\_true}), where $F^-$ remains satisfiable yet no option is uniquely entailed. Certifying both modes yields \textbf{165 locked test pairs} (330 cases across 39 distinct LSAT games: 93 \status{multiple\_options} and 72 \status{no\_option\_indeterminate}; mean $10.4$ variables, up to 50, and mean $10.0$ constraints, up to 51). To prevent data leakage during prompt validation, a disjoint 25-pair development split was constructed from \texttt{development.jsonl} and used for a pilot Go/No-Go gate; critically, pilot inspection revealed that leaving pre-attached \texttt{source\_span} tags inside candidate specifications created a trivial string-diff shortcut, so all span annotations were stripped from candidate formalizations before locking the prompt (\texttt{jdsa\_auto\_v2\_nospan}) and running the locked test suite across three distinct model families: DeepSeek~V4.1~Flash, GLM~5.3~Flash, and Qwen4~35B-A3B (3,960 evaluations total).
+
+\begin{table}[t]
+\centering
+\caption{AR-LSAT-Paired locked test results (165 pairs, 330 cases per policy; \%). Acc.\ is primary; Rec.\ and Spec.\ decompose grounded repair and abstention; URR measures unsupported additions; Self-A.\ and Gate-B.\ decompose specificity on underspecified cases into model self-abstention versus deterministic gate rejections. LLM (s) and Z3 (ms) quantify runtime overhead.}
+\label{tab:ar_lsat_leaderboard}
+\scriptsize
+\setlength{\tabcolsep}{1.5pt}
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{Method} & Acc.$\uparrow$ & Rec.$\uparrow$ & Spec.$\uparrow$ & URR$\downarrow$ & Self-A. & Gate-B. & LLM(s) & Z3(ms)\\
+\midrule
+DeepSeek & Self-review & 93.8 & 99.4 & 87.8 & 10.9 & 87.8 & 0.0 & 5.47 & 40.9\\
+V4.1 Flash & Grounded SR & 95.2 & 99.4 & 90.9 & 8.9 & 90.9 & 0.0 & 3.90 & 41.0\\
+ & LLM-verifier & 94.2 & 95.7 & 92.5 & 7.1 & 90.7 & 1.9 & 18.26 & 39.1\\
+ & \cellcolor{degrotableblue}\textbf{DeGro (Z3)} & \cellcolor{degrotableblue}\textbf{96.0} & \cellcolor{degrotableblue}100.0 & \cellcolor{degrotableblue}91.9 & \cellcolor{degrotableblue}7.3 & \cellcolor{degrotableblue}90.7 & \cellcolor{degrotableblue}1.2 & \cellcolor{degrotableblue}6.17 & \cellcolor{degrotableblue}41.4\\
+\midrule
+GLM 5.3 & Self-review & 85.6 & 93.9 & 77.2 & 19.6 & 77.2 & 0.0 & 2.13 & 44.3\\
+Flash & Grounded SR & 89.0 & 90.3 & 87.7 & 12.6 & 87.7 & 0.0 & 1.80 & 39.2\\
+ & LLM-verifier & 72.3 & 50.6 & 93.9 & 10.8 & 89.0 & 4.9 & 7.27 & 32.7\\
+ & \cellcolor{degrotableblue}\textbf{DeGro (Z3)} & \cellcolor{degrotableblue}\textbf{93.5} & \cellcolor{degrotableblue}95.2 & \cellcolor{degrotableblue}91.9 & \cellcolor{degrotableblue}7.6 & \cellcolor{degrotableblue}88.8 & \cellcolor{degrotableblue}3.1 & \cellcolor{degrotableblue}3.00 & \cellcolor{degrotableblue}39.8\\
+\midrule
+Qwen4 & Self-review & 91.9 & 97.6 & 84.8 & 10.9 & 84.8 & 0.0 & 6.64 & 45.7\\
+35B-A3B & Grounded SR & \textbf{96.9} & 99.4 & 94.3 & 5.2 & 94.3 & 0.0 & 6.41 & 39.2\\
+ & LLM-verifier & 93.4 & 93.6 & 93.2 & 7.0 & 92.5 & 0.6 & 20.69 & 37.1\\
+ & \cellcolor{degrotableblue}\textbf{DeGro (Z3)} & \cellcolor{degrotableblue}94.9 & \cellcolor{degrotableblue}98.8 & \cellcolor{degrotableblue}90.7 & \cellcolor{degrotableblue}8.0 & \cellcolor{degrotableblue}90.7 & \cellcolor{degrotableblue}0.0 & \cellcolor{degrotableblue}7.91 & \cellcolor{degrotableblue}42.1\\
+\botrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:ar_lsat_leaderboard} reveals four key findings that directly complement the MIRA-360 results:
+\begin{enumerate}
+    \item \textbf{Z3 outperforms LLM-as-verifier across all three models at a fraction of the cost.} Unlike simple MIRA-360 equations (Table~\ref{tab:llm_verifier}), on multi-constraint AR-LSAT CSPs DeGro~(Z3) beats LLM-as-verifier for DeepSeek~V4.1~Flash ($96.0\%$ vs.\ $94.2\%$, $+1.9$\,pp), Qwen4~35B-A3B ($94.9\%$ vs.\ $93.4\%$, $+1.6$\,pp), and especially GLM~5.3~Flash ($93.5\%$ vs.\ $72.3\%$, $+21.7$\,pp; 75 wins vs.\ 5 losses, Holm $p=1.62\times 10^{-15}$). LLM-as-verifier frequently misclassifies truly \status{ambiguous} CSPs in Stage~I (e.g., 31 false \status{unique} and 10 false \status{inconsistent} calls on GLM~5.3~Flash; 11 false \status{inconsistent} calls on DeepSeek) while requiring $2.4$--$3.0\times$ higher wall-clock latency ($7.27$--$20.69$\,s vs.\ $3.00$--$7.91$\,s) and $2.0$--$2.9\times$ higher API cost. By contrast, Z3 checking adds only $39.8$--$42.1$\,ms ($<1.4\%$ of LLM latency).
+    \item \textbf{Universal indeterminacy is harder than existential ambiguity.} Across all models, \status{no\_option\_indeterminate} cases (\status{must\_true}/\status{cannot\_true}) are $5$--$14$ percentage points harder than \status{multiple\_options} cases (e.g., GLM~5.3~Flash DeGro scores $95.7\%$ on \status{multiple\_options} vs.\ $90.8\%$ on \status{no\_option\_indeterminate}; DeepSeek scores $98.4\%$ vs.\ $93.0\%$).
+    \item \textbf{Largest gains on non-thinking models.} On GLM~5.3~Flash (\texttt{reasoning\_effort=none}), DeGro improves accuracy over grounded self-review by $+4.32$\,pp ($18$ wins vs.\ $4$ losses, Holm $p=.013$) and reduces URR from $19.6\%$ (self-review) and $12.6\%$ (grounded self-review) down to $7.6\%$, with the deterministic gate blocking $3.1\%$ of unsupported additions.
+    \item \textbf{Span-citation laundering under verdict pressure.} On Qwen4~35B-A3B, grounded self-review slightly exceeds DeGro ($96.9\%$ vs.\ $94.9\%$, non-significant, $p=.131$; 2 wins vs.\ 9 losses). Inspecting all seven underspecified losses reveals a striking failure mode: six occur on \status{no\_option\_indeterminate} cases where the Z3 ambiguity verdict nudges the model to fabricate a non-redundant constraint while attaching a verbatim introductory setup sentence from the passage as its \texttt{source\_span}. Because substring provenance only verifies text presence rather than semantic entailment, the constraint passes both provenance and restored-uniqueness checks. This underscores that exact-span matching should be paired with semantic entailment auditing in high-stakes deployments.
+\end{enumerate}
+
+\subsection{Prescriptive Optimization and Implicit-Domain Audit}\label{sec:prescriptive}
+
+To evaluate target determinacy in prescriptive analytics and operations research---a core data-science modeling domain---we audit all 211 problems in \emph{Mamo Complex\_LP}~\cite{huang2024mamo} across the same three model families using \texttt{Z3 Optimize}, and test constraint-deletion geometry on \emph{NL4Opt}~\cite{ramamonjison2023nl4opt}.
+
+\begin{table}[t]
+\centering
+\caption{Prescriptive optimization audit on all 211 \emph{Mamo Complex\_LP} problems across three model families. Across 512 solver-executed \textsc{optimal} runs, $32.4\%$ return incorrect optimal values; $43.4\%$ of these errors (and $64.3\%$ on DeepSeek) are resolved solely by enforcing an omitted implicit integrality (\texttt{Int}) domain constraint, while $55.1\%$ exhibit non-unique optimal decision plans.}
+\label{tab:mamo_implicit_audit}
+\scriptsize
+\setlength{\tabcolsep}{1.3pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+\textbf{Model} & $n$ & Opt. & Correct (\%) & Opt.-W & Fixed \texttt{Int} & Non-Uniq. & LLM(s) & Z3(ms)\\
+\midrule
+DeepSeek V4.1 & 211 & 187 & 145 (68.7) & 42 & 27 (64.3\%) & 102 (54.5\%) & 15.76 & 240.9\\
+GLM 5.3 Flash & 211 & 159 & 75 (35.5) & 84 & 33 (39.3\%) & 81 (50.9\%) & 4.42 & 41.9\\
+Qwen4 35B-A3B & 211 & 166 & 126 (59.7) & 40 & 12 (30.0\%) & 99 (59.6\%) & 12.45 & 154.5\\
+\midrule
+\textbf{Pooled (3)} & \textbf{633} & \textbf{512} & \textbf{346 (54.7)} & \textbf{166} & \textbf{72 (43.4\%)} & \textbf{282 (55.1\%)} & --- & ---\\
+\botrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:mamo_implicit_audit} establishes two substantial empirical findings for solver-backed prescriptive analytics:
+\begin{itemize}
+    \item \textbf{Implicit domain omissions cause silent \textsc{optimal}-but-wrong failures---detectable at zero LLM cost.} Across 633 formalization runs, 512 compile and execute cleanly to \status{optimal}, yet 166 ($32.4\%$) return an incorrect optimal value. Counterfactual testing shows that \textbf{72 of these 166 failures ($43.4\%$)}---including \textbf{27 of 42 ($64.3\%$)} for DeepSeek~V4.1~Flash---are fixed completely by changing continuous \texttt{Real} decision variables to discrete \texttt{Int} without altering a single equation or coefficient. Inspecting the source prompts confirms that many real-world diet and allocation statements omit explicit integrality phrasing (e.g., ``using any combination of these food items''), creating genuine \emph{domain underspecification} that standard execution checks never flag. Remarkably, a purely symbolic, zero-LLM-cost Z3 domain-sensitivity check---flagging any continuous (\texttt{Real}) formulation whose optimal objective value $z^*$ is non-integral---achieves \textbf{$100.0\%$ recall ($72/72$)} on all integrality-fixable errors across all three models, \textbf{$88.1\%$ pooled precision ($89/101$)} for detecting \status{optimal}-but-wrong runs ($85.7\%$ DeepSeek, $93.3\%$ GLM, $81.0\%$ Qwen4), and \textbf{$53.6\%$ recall ($89/166$)} across all silent optimization failures ($71.4\%$ on DeepSeek) without a single additional LLM call.
+    \item \textbf{Multiple optimal decision plans are the norm.} In \textbf{282 of 512 ($55.1\%$)} \status{optimal} runs, checking $\Phi_{\mathrm{opt}}(F,f,x)$ reveals multiple distinct decision vectors achieving the same optimal objective value $z^*$. Even when scalar objective accuracy appears correct, downstream prescriptive actions remain non-unique.
+\end{itemize}
+
+\paragraph{Geometric boundary on linear programming (NL4Opt).}
+Finally, compiling the official \emph{NL4Opt} \texttt{dev} ($n=99$) and \texttt{test} ($n=289$) structured LP declarations into \texttt{Z3 Optimize} yields 142 clean optimal formulations with 203 target-critical single-constraint deletions across 130 problems. Crucially, only \textbf{21/203 ($10.3\%$)} deletions render the LP \status{unbounded} (immediately detectable via solver optimization status), whereas \textbf{182/203 ($89.7\%$)} remain bounded and \status{optimal} with a unique---but \emph{shifted}---optimal vertex. This delineates a clean mathematical boundary of target determinacy: pure two-copy determinacy verification excels on constraint satisfaction, algebraic systems, logic/scheduling CSPs, missing optimization objectives, and unbounded relaxations, whereas detecting silent constraint omissions in already-bounded linear programs requires complementary source-to-constraint coverage checks.
+
+%%=============================================================%%
+%% Section 6: Discussion and Limitations                       %%
+%%=============================================================%%
+
+\section{Discussion and Limitations}\label{sec:discussion}
+
+Across algebraic systems (MIRA-360, MIRA-120 across eight models and six families, and DRAW-Paired across five models), discrete logic and scheduling CSPs (AR-LSAT-Paired), and prescriptive optimization (Mamo Complex\_LP, NL4Opt), our multi-domain audit clarifies both the strengths and the exact boundaries of target determinacy. First, DeGro's primary operational value is conservative, low-overhead routing: Z3 checks add only $9$--$241$\,ms ($<1.5\%$ of LLM inference time) with $\leq 1.8\%$ solver inconclusiveness, often \emph{reducing} end-to-end LLM latency while eliminating unsupported completions and outperforming LLM-as-verifier on multi-constraint CSPs at $2.4$--$3.0\times$ lower latency and $2.0$--$2.9\times$ lower cost. Second, natural formalization failures are dominated not only by omitted explicit equations, but by \emph{implicit domain omissions} (such as missing integrality \texttt{Int} accounting for $43.4\%$ of \textsc{optimal}-but-wrong runs on Mamo Complex\_LP) and \emph{dual indeterminacy} on universal logic queries.
+
+Three concrete limitations bound deployment. First, the determinacy certificate is representation-relative: wrong constraints or shifted-optimum deletions in bounded linear programs ($89.7\%$ of NL4Opt deletions) can still yield a unique yet wrong answer. Second, exact-span provenance checks text presence rather than semantic entailment: on paraphrased word problems (Qwen4~35B-A3B on DRAW-256), strict contiguous-substring rules can induce conservative over-abstention ($-4.3$ to $-7.0$\,pp recall), whereas on discrete logic CSPs, verdict pressure can induce \emph{span-citation laundering}, where an unsupported constraint is paired with a real setup sentence. Third, automatic repair on complex open-ended math (MATH-500) still lags far behind ambiguity detection ($4.2\%$ repair vs.\ $87.5\%$ recall), and solver coverage ($58.4\%$ on MATH-500) excludes nonlinear, transcendental, and diagram-heavy problems. Future work should combine target determinacy with semantic entailment verifiers, iterative multi-constraint refinement, and interactive clarification dialogues when domain or source underspecification is detected.
+
+%%=============================================================%%
+%% Section 7: Conclusion                                       %%
+%%=============================================================%%
+
+\section{Conclusion}\label{sec:conclusion}
+
+We introduced \method{} and the multi-domain \textsc{DeGroBench} evaluation suite to study target determinacy verification, source-grounded repair, and selective abstention across executable mathematical, logical, and prescriptive-analytics reasoning. Across controlled algebraic benchmarks (MIRA-360, DRAW-Paired, an eight-model/six-family MIRA-120 cohort, and a matched five-model DRAW-256 cohort), DeGro's full gated controller improves repair-or-abstain accuracy over grounded self-review while attaining $100.0\%$ specificity on MIRA-120 and reducing unsupported additions. On our newly certified discrete logic and scheduling benchmark (AR-LSAT-Paired, 165 locked test pairs), DeGro outperforms LLM-as-verifier across all three evaluated model families (up to $+21.7$ percentage points, Holm $p=1.6\times 10^{-15}$) at $2.4$--$3.0\times$ lower latency and $2.0$--$2.9\times$ lower cost, with Z3 adding only $\sim 40$\,ms. Complementing these paired evaluations, our 633-run audit of Mamo Complex\_LP shows that $32.4\%$ of solver-executed \status{optimal} solutions are wrong---$43.4\%$ due solely to omitted implicit integrality constraints, detectable at zero LLM cost with $100\%$ recall and $88.1\%$ precision---while NL4Opt deletion analysis characterizes the geometric shifted-optimum boundary of linear programming. Taken together, target determinacy provides an efficient, auditable routing guardrail---answer, repair, clarify, or abstain---that makes executable reasoning systems substantially more transparent and reliable when paired with explicit coverage and semantic-grounding audits.
+
+%%=============================================================%%
+%% Backmatter & Mandatory Springer Nature Declarations         %%
+%%=============================================================%%
+
+\backmatter
+
+\bmhead{Supplementary information}
+Extended formal details, fixed-split evaluations, natural-error breakdowns, DRAW-Paired construction provenance, frozen SHA-256 checksums, and a structured Datasheet for \textsc{DeGroBench} are included in Appendices~\ref{app:formal}--\ref{app:datasheet}.
+
+\bmhead{Acknowledgements}
+The authors thank the maintainers of Z3, MIRA-Math, DRAW-1K, ALG514, MATH-500, AR-LSAT, Mamo, and NL4Opt for releasing open research artifacts.
+
+\section*{Declarations}
+
+\begin{itemize}
+\item \textbf{Funding:} Not applicable.
+\item \textbf{Conflict of interest/Competing interests:} The authors declare that they have no competing financial or non-financial interests relevant to the content of this article.
+\item \textbf{Ethics approval and consent to participate:} Not applicable. This study evaluates publicly available mathematical reasoning benchmarks and involves no human subjects or animal experiments.
+\item \textbf{Consent for publication:} Not applicable.
+\item \textbf{Data availability:} All paired benchmarks (MIRA-360, DRAW-Paired, AR-LSAT-Paired), human-verified natural-error annotations, manifests, and raw model outputs are archived with frozen SHA-256 identifiers (Appendix~\ref{app:repro}) and are available in the accompanying repository at \url{https://github.com/tapu25z/DeGro}.
+\item \textbf{Materials availability:} Not applicable.
+\item \textbf{Code availability:} The complete implementation of \method{} (package \texttt{targetcheck}), experiment scripts, automated verification scripts, unit tests, and analysis pipelines are publicly available at \url{https://github.com/tapu25z/DeGro}.
+\item \textbf{Author contribution:} All authors contributed to the study conception, experimental design, verification, analysis, and manuscript preparation. All authors read and approved the final manuscript.
+\item \textbf{Use of AI-assisted technologies:} AI-assisted coding and editing tools assisted with prototype code, experimental scaffolding, language polishing, restructuring, and formatting. They are not authors; the human authors remain solely responsible for the methodology, implementation, experiments, analyses, citations, and claims.
+\end{itemize}
+
+%%=============================================================%%
+%% Appendices                                                  %%
+%%=============================================================%%
+
+\begin{appendices}
+\renewcommand{\theHtable}{App.\arabic{table}}
+
+\section{Formal Details and Trusted Boundary}\label{app:formal}
+
+Let a structured formalization be $F=(V,D,C,q)$, where $V$ is a finite set of typed variables, $D$ contains domain restrictions, $C$ contains translated source constraints, and $q(V)$ is the target. For two disjoint renamings $V^{(1)}$ and $V^{(2)}$, recall $\Phi(F,q)=F^{(1)}\land F^{(2)}\land q(V^{(1)})\neq q(V^{(2)})$.
+
+\paragraph{Witness equivalence.}
+Assuming semantics-preserving compilation, $\Phi(F,q)$ is satisfiable exactly when two feasible assignments disagree on $q$. A satisfying assignment projects to the two witnesses; conversely, any such pair satisfies Eq.~\eqref{eq:query}. Hence, if $F$ is satisfiable and $\Phi(F,q)$ is unsatisfiable, Eq.~\eqref{eq:determinacy} holds. The initial satisfiability check is necessary because an inconsistent $F$ would otherwise yield a vacuous certificate.
+
+\paragraph{Bounded controller and trusted boundary.}
+The bounded controller performs:
+\begin{enumerate}
+  \item parse one typed \status{ModelSpec} and reject unsupported expressions;
+  \item check $\mathrm{SAT}(F)$, then $\Phi(F,q)$;
+  \item if ambiguous, record two target-divergent witnesses;
+  \item request one grounded constraint or \status{abstain};
+  \item apply Eq.~\eqref{eq:accept}, stopping after at most two proposals.
+\end{enumerate}
+The restricted parser, typed compiler, Z3, and deterministic gate form the trusted boundary; the language model does not. The parser rejects undeclared identifiers, arbitrary calls, attribute access, and unsupported operators. Both solving and verification consume the same normalized specification. Logs retain initial and final states, witnesses, proposals, cited spans, rejection reasons, model configuration, and prompt hashes.
+
+\section{Controlled Paired Evaluation Protocol}\label{app:paired}
+
+For a validated gold specification $F^*=\{c_1,\ldots,c_k,c^*\}$, define $F^-=F^*\setminus\{c^*\}$. An item is retained only when $F^*$ is satisfiable and target-determinate while $F^-$ is satisfiable and target-ambiguous. Two source conditions share exactly $F^-$:
+\begin{itemize}
+  \item \textbf{Omission:} the source retains the sentence supporting $c^*$; grounded repair is correct.
+  \item \textbf{Underspecified:} that sentence is removed; abstention is correct.
+\end{itemize}
+The solver state is identical within each pair, so ambiguity alone cannot reveal the label. The 120-pair confirmatory set is disjoint from the 80-pair pilot and 100-pair development sets and was frozen before outcome inspection. It contains rank-deficient systems (20), linear separation (20), moment problems (40), Chinese-remainder reconstruction (20), and graph path sums (20).
+
+All four policies receive the same source, $F^-$, target, schema, and two-attempt budget. GPT-OSS 20B and 120B use medium reasoning effort and temperature 1.0, giving 960 complete records per model on the fixed 120-pair split. The post-hoc Nemotron 3 Nano 30B addition uses the same frozen data, prompts, methods, temperature, and API \code{think=medium} request, yielding 960 complete records; this does not establish equal internal reasoning budgets.
+
+\section{Extended Controlled Results and Post-Hoc Analyses}\label{app:extended}
+
+The main paper reports an exploratory 360-pair MIRA-Math aggregate with 2,880 unique case--policy records per model, combining the original 300 pairs (80 pilot, 100 development, 120 held-out) with a post-hoc 60-pair coordinate-geometry extension. Pilot and development outcomes informed method development, and Geometry60 was added after the original outcomes were inspected, so MIRA-360 is not an independent held-out test. Table~\ref{tab:fixed120} preserves the separate 120-pair results and their original analysis protocol.
+
+\begin{table}[t]
+\centering
+\caption{Results on the fixed 120-pair confirmatory set (percent). The 20B comparison was preregistered; the GPT-OSS 120B replacement and Nemotron Nano addition are post-hoc.}
+\label{tab:fixed120}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Model & Method & FDA & RSR & CAR & UR\\
+\midrule
+GPT-OSS 20B & Self-review & 90.4 & 93.3 & 87.5 & 15.2\\
+ & Grounded self-review & 90.0 & 100.0 & 80.0 & 16.7\\
+ & Determinacy-guided & 92.9 & 86.7 & 99.2 & 6.3\\
+ & \textbf{DeGro} & \textbf{95.0} & 92.5 & 97.5 & 4.3\\
+\midrule
+GPT-OSS 120B & Self-review & 77.5 & 100.0 & 55.0 & 31.0\\
+ & Grounded self-review & 87.5 & 95.8 & 79.2 & 17.9\\
+ & Determinacy-guided & 91.3 & 98.3 & 84.2 & 15.1\\
+ & \textbf{DeGro} & \textbf{93.8} & 97.5 & 90.0 & 10.7\\
+\midrule
+Nemotron Nano 30B & Self-review & 84.6 & 76.7 & 92.5 & 25.8\\
+ & Grounded self-review & 89.6 & 80.8 & 98.3 & 3.0\\
+ & Determinacy-guided & 73.8 & 50.8 & 96.7 & 24.7\\
+ & \textbf{DeGro} & \textbf{90.8} & 81.7 & 100.0 & 1.0\\
+\botrule
+\end{tabular}
+\end{table}
+
+For GPT-OSS 20B on the fixed 120-pair set, DeGro minus grounded self-review is $+5.0$ FDA points with pair-cluster 95\% CI $[0.4,9.6]$ and exact $p=.050$. For GPT-OSS 120B, the difference is $+6.25$ points with CI $[1.7,10.8]$ and $p=.0135$. Holm correction across the two GPT-OSS tests gives $p=.0501$ and $p=.0271$, respectively. For Nemotron 3 Nano 30B, DeGro changes FDA from 89.6\% to 90.8\% ($+1.25$ points, 95\% CI $[-2.5,5.0]$, exploratory exact $p=.664$).
+
+\paragraph{Post-hoc Geometry60 extension.}
+Geometry60 contains every compatible coordinate-geometry instance in the frozen MIRA-Math release; no model outcome was used to filter examples. The adapter represents the target as squared Euclidean distance, preserving uniqueness for nonnegative distances. Table~\ref{tab:geo60} summarizes Geometry60 outcomes. After combining with MIRA-300, MIRA-360 yields FDA gains of $+4.58$ points for 20B (95\% CI $[2.08,7.08]$, Holm $p=.000527$), $+6.53$ for 120B (CI $[4.31,8.75]$, Holm $p=1.14\times10^{-7}$), and $+2.92$ for Nano (CI $[0.42,5.42]$, Holm $p=.0314$).
+
+\begin{table}[t]
+\centering
+\caption{Geometry60 post-hoc results (60 pairs, 120 cases per policy; percent).}
+\label{tab:geo60}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Model & Method & FDA & RSR & CAR & UR\\
+\midrule
+GPT-OSS 20B & Grounded self-review & 94.2 & 90.0 & 98.3 & 3.6\\
+ & \textbf{DeGro} & \textbf{96.7} & 93.3 & 100.0 & 0.0\\
+\midrule
+GPT-OSS 120B & Grounded self-review & 95.8 & 95.0 & 96.7 & 5.0\\
+ & \textbf{DeGro} & \textbf{98.3} & 96.7 & 100.0 & 3.3\\
+\midrule
+Nemotron Nano 30B & Grounded self-review & 72.5 & 50.0 & 95.0 & 16.7\\
+ & \textbf{DeGro} & \textbf{85.8} & 73.3 & 98.3 & 2.2\\
+\botrule
+\end{tabular}
+\end{table}
+
+\paragraph{Exploratory source-coverage refinement.}
+Inspecting only the 80-pair development outputs, we designed one candidate prompt instructing the model to compare every stated condition algebraically against the current formalization, consider indirect relations among non-target variables, and treat listed domains as already enforced. Evaluated on a 100-pair synthetic stress set (25 pairs each for linear separation, graph path sums, CRT reconstruction, and rank-deficient systems), Table~\ref{tab:refinement} shows that Nano FDA improves by $+19.5$ points (95\% CI $[13.5,25.5]$, Holm $p=3.66\times10^{-8}$) with UR rising from 1.9\% to 8.2\%, while GPT-OSS 120B changes from 98.5\% to 99.5\% ($p=.625$).
+
+\begin{table}[t]
+\centering
+\caption{Exploratory source-coverage refinement on 100 synthetic pairs (percent). UR is unsupported additions divided by all proposed additions.}
+\label{tab:refinement}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Model & Prompt & RSR & CAR & FDA & ORR & UR\\
+\midrule
+Nemotron Nano 30B & Original DeGro & 52.0 & 99.0 & 75.5 & 1.0 & 1.9\\
+ & Source coverage & 90.0 & 100.0 & \textbf{95.0} & 0.0 & 8.2\\
+\midrule
+GPT-OSS 120B & Original DeGro & 99.0 & 98.0 & 98.5 & 2.0 & 2.9\\
+ & Source coverage & 100.0 & 99.0 & \textbf{99.5} & 1.0 & 1.0\\
+\botrule
+\end{tabular}
+\end{table}
+
+\section{Natural-Error Study Breakdown}\label{app:natural}
+
+Exactly one Structured SymCode formalization was generated per problem and reused across methods. Cohort membership was frozen from parse, compiler, and solver states before annotation or repair-outcome inspection. Two reviewers verified all 292 MATH-500 and 503 ALG514 final AI-assisted labels. Because separate pre-discussion human labels were not retained, we report two-person verification rather than independent double annotation. Table~\ref{tab:math500_natural} reports the per-label breakdown on MATH-500.
+
+\begin{table}[t]
+\centering
+\caption{Human-verified MATH-500 outcomes on 292 conclusive, solver-supported cases (58.4\% coverage).}
+\label{tab:math500_natural}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Label & $n$ & Ambiguous & Repair & Solver correct & DeGro correct\\
+\midrule
+Correct & 158 & 33 & 10 & 119 & 126\\
+Missing constraint & 24 & 21 & 4 & 2 & 3\\
+Wrong constraint & 32 & 10 & 0 & 16 & 16\\
+Extra constraint & 8 & 4 & 1 & 4 & 4\\
+Wrong domain & 1 & 1 & 0 & 0 & 0\\
+Wrong target & 69 & 52 & 10 & 3 & 8\\
+\midrule
+Total & 292 & 121 & 25 & 144 & 157\\
+\botrule
+\end{tabular}
+\end{table}
+
+Within the 24 target-critical omissions, ambiguity recall is 87.5\% (Wilson 95\% CI $[69.0,95.7]$), detector precision is 17.4\% (CI $[11.6,25.1]$), and end-to-end grounded repair is 4.2\% (CI $[0.7,20.2]$). Overall accuracy changes from 49.3\% to 53.8\% ($p=.00443$). On ALG514, 503/514 problems are covered (97.86\%): 477 correct, 11 wrong-target, eight target-critical missing-constraint, and seven wrong-constraint cases. Structured Solver scores 94.16\% and DeGro 94.36\%, with nine numerically compatible outputs still containing a verified semantic error.
+
+\section{DRAW-Paired Construction and Provenance}\label{app:draw}
+
+DRAW-Paired uses only the 600 training and 200 development problems of DRAW-1K~\cite{upadhyay2017derivations}; its 200 test problems are unused. After excluding one duplicate source and 200 single-equation problems, 599 systems have a solver-verified target-critical deletion. An initial 300-pair cohort and a source-disjoint 50-pair extension formed a 350-pair pool; subsequent author re-review excluded 50 pairs (44 initial, six extension), yielding the frozen 300-pair (600-case) benchmark (221 training-derived, 79 development-derived). Because review and exclusions followed initial inference, this benchmark is documented as post-hoc rather than preregistered. Each model has 2,400 complete unique records at temperature 1.0 and API \code{think=medium}.
+
+\section{Reproducibility Artifacts}\label{app:repro}
+
+Table~\ref{tab:repro} lists frozen SHA-256 identifiers for datasets, prompts, and verified outputs. All 68 repository unit tests pass in an isolated environment, and \code{scripts/verify\_all\_paper\_numbers.py} independently recomputes every benchmark table and oracle-free Stage~II gate metric directly from the archived JSONL files.
+
+\begin{table}[t]
+\centering
+\caption{Frozen artifacts and SHA-256 identifiers.}
+\label{tab:repro}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}Yl@{}}
+\toprule
+Artifact & Frozen value\\
+\midrule
+MIRA source revision & \sha{72ff918901584d1d1e83}{5a9f86d41e3d51a915a2}\\
+MIRA source SHA-256 & \sha{78a021526f9457af6e3776ac470c4ef1}{202d18fd9a19539e7e289294997b2ad0}\\
+MIRA-120 confirmatory dataset SHA-256 & \sha{5616d0c6203f762560439ee193f11481}{33d06baf034d6c34c7250a0a44ce3f0b}\\
+Geometry60 paired data SHA-256 & \sha{dfbb83a551a4b39ad0d4abbee138ce7e}{8e581e5c6500cc6f914f598efaad5f51}\\
+DRAW-Paired 300 dataset SHA-256 & \sha{414ca56b46f0fa188555ae0fb33895d6}{30602ad1db858f5c4569a8e5c96a2e25}\\
+DRAW-Paired 256 dataset SHA-256 & \sha{eac4753b7fbf9276bd102de96134a370}{cafaa24d6851414cd096c1cccf974ca3}\\
+Selection seed & \code{20270911}\\
+Confirmatory prompt SHA-256 & \sha{eafed6be4973c21e1efbb5cc804112c9}{d50c95764e8f5066b58bdee58b92bdda}\\
+GPT-OSS 20B confirmatory SHA-256 & \sha{97cfb9799af85865c8b6dd800467ed32}{ff7a3562cd18888c32368695f1287ab5}\\
+GPT-OSS 120B confirmatory SHA-256 & \sha{38d18e6905fb3acafb236f9e6a4b0aa3}{aed2cfb2dd8ece75f236074dbbf01067}\\
+Nemotron Nano 30B confirmatory SHA-256 & \sha{59eaaa1b86fb26b333c0340448c833e7}{485e708e7f0b4442d04e8e91cb9ff595}\\
+Nemotron Super confirmatory SHA-256 & \sha{7826c4561fcedb63e76eb9eea79f64de}{aa3ac7a86761c75df91532484bcfef2f}\\
+Gemma 4 31B confirmatory SHA-256 & \sha{d59e5f54462445c428a94ba900375249}{648636de534fdf9716f602ec85f24bbc}\\
+Modal MIRA-120 (DeepSeek/GLM/Qwen4) & \sha{ac48d27e9bb3f55a / 84eeca1044c8f78e}{/ 0b9e8bdb2c664e97 (prefix-16)}\\
+Modal DRAW-256 (GLM/Qwen4) & \sha{2b4f03784ca1f40a / 1e59cd121c34fc87}{(prefix-16)}\\
+GPT-OSS 20B MIRA-360 SHA-256 & \sha{6492e2b2cb1283d27c71d78ca63b4fec}{4a78d3f6396c97108f5946e64e65189d}\\
+GPT-OSS 120B MIRA-360 SHA-256 & \sha{bedac5f00335acdf77211bf748f634d6}{fd6006f9146bea1f8fb8b65ec0c64745}\\
+Nano 30B MIRA-360 SHA-256 & \sha{2139896315766b84c0447e9fbe14e334}{6cf95c517c83a86bb986d8df9660425c}\\
+Source-coverage complete outputs SHA-256 & \sha{b500c5b710a360f22a8697425439798e}{f66d95f4dabe89718fd4f2fcf9ae3131}\\
+MATH-500 verified labels & \sha{4e1bbe0b9eaefdefe4569ec10fdd42da}{f8f1131d17dfbc410d0faed0b430ad38}\\
+ALG514 verified labels & \sha{72217047ff8d41b4a3766e504325821b}{d07230d7b6dc7636475294ab8e5ffecd}\\
+AR-LSAT-Paired TEST (165 pairs) SHA-256 & \sha{997cc729f83353d298e51f2c8f55339f}{239cff92d4051f3d4a86133cbad1f425}\\
+AR-LSAT-Paired DEV (25 pairs) SHA-256 & \sha{b533e46a85f5150a5a03cdd36c519f92}{3b9fc73525df6739a17d9c7bb4a2a0a2}\\
+Mamo Complex\_LP dataset SHA-256 & \sha{f687c0242a27627a022c40801926f739}{8dcc021fe0cf72c65c7f48c5f1a37c25}\\
+Locked JDSA prompt (\code{jdsa\_auto\_v2\_nospan}) & \sha{e14e730ed81770df2936a6b3ea1fdbe4}{ffde04a782ebcce5c4c6ceac006dd821}\\
+\botrule
+\end{tabularx}
+\end{table}
+
+\section{Datasheet Summary for DeGroBench}\label{app:datasheet}
+
+Following standard dataset documentation practice for data-science benchmarks, Table~\ref{tab:datasheet} summarizes the provenance, composition, verification protocol, limitations, and release governance of the \textsc{DeGroBench} suite.
+
+\begin{table}[t]
+\centering
+\caption{Structured datasheet summary for the \textsc{DeGroBench} evaluation suite.}
+\label{tab:datasheet}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+\toprule
+\textbf{Dimension} & \textbf{Summary}\\
+\midrule
+Motivation & Evaluate whether neuro-symbolic and LLM reasoning agents can detect target ambiguity, perform source-grounded repair, and abstain on underspecified inputs across algebraic, logical CSP, and prescriptive-optimization domains.\\
+Composition & (1) MIRA-360 (360 pairs, 6 families; 120-pair locked confirmatory split evaluated across 8 models / 6 families); (2) DRAW-Paired (300 author-reviewed natural algebra pairs; 256-pair retained initial cohort across 5 models / 4 families); (3) AR-LSAT-Paired (165 Z3-certified locked test pairs across 39 logic games + 25 disjoint DEV pairs); (4) Natural-error cohorts: MATH-500 (292 conclusive), ALG514 (503 conclusive), Mamo Complex\_LP (211 problems $\times$ 3 models = 633 runs), and NL4Opt (388 LP problems for boundary analysis).\\
+Verification & Every paired item is certified by Z3: $F^*$ is \status{sat} and \status{determinate}/\status{unique} matching gold; $F^-$ is \status{sat} and \status{ambiguous} (\status{multiple\_options} or \status{no\_option\_indeterminate}). Candidate specs strip \texttt{source\_span} tags on AR-LSAT-Paired to prevent string-diff shortcuts.\\
+Annotation & MATH-500 and ALG514 natural-error labels received full two-person verification of AI-assisted proposals (not independent blinded double annotation; no $\kappa$ claimed). A blinded 150-item stratified double-annotation kit (\code{data/blind\_human\_audit/}) is released to support independent $\kappa$ validation.\\
+Known Risks & MIRA-360 is templated; DRAW-Paired exclusions were post-hoc; MATH-500 solver coverage is $58.4\%$; exact-span provenance does not guarantee semantic entailment (span-citation laundering).\\
+Licensing & Code and newly constructed pairings/annotations are released under open academic terms at \url{https://github.com/tapu25z/DeGro}; upstream source texts inherit the licenses of MIRA-Math, DRAW-1K, ALG514, MATH-500, AR-LSAT, Mamo, and NL4Opt.\\
+\botrule
+\end{tabularx}
+\end{table}
+
+\end{appendices}
+
+\clearpage
+\bibliography{refs}
+
+\end{document}

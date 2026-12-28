@@ -1,0 +1,53 @@
+{
+  "verdict": "PASS",
+  "prompt_version": "jdsa_auto_v2_nospan",
+  "prompt_sha256": "e14e730ed81770df2936a6b3ea1fdbe4ffde04a782ebcce5c4c6ceac006dd821",
+  "timestamp_utc": "2026-12-28T12:17:18Z",
+  "mean_gsr_acc": 0.9152,
+  "mean_gsr_not_saturated": true,
+  "checks_by_model": {
+    "deepseek-v4.1-flash-1214": {
+      "passed": true,
+      "min_ok_rate": 1.0,
+      "degro_acc": 1.0,
+      "gsr_acc": 0.975,
+      "degro_minus_gsr": 0.025,
+      "degro_spec": 1.0,
+      "degro_recall": 1.0,
+      "subchecks": {
+        "ok_rate_ge_min": true,
+        "degro_spec_ge_min": true,
+        "degro_recall_ge_min": true
+      }
+    },
+    "glm-5.3-flash": {
+      "passed": true,
+      "min_ok_rate": 0.95,
+      "degro_acc": 0.925,
+      "gsr_acc": 0.8205,
+      "degro_minus_gsr": 0.1045,
+      "degro_spec": 0.95,
+      "degro_recall": 0.9,
+      "subchecks": {
+        "ok_rate_ge_min": true,
+        "degro_spec_ge_min": true,
+        "degro_recall_ge_min": true
+      }
+    },
+    "qwen4-35b-a3b": {
+      "passed": true,
+      "min_ok_rate": 0.975,
+      "degro_acc": 0.975,
+      "gsr_acc": 0.95,
+      "degro_minus_gsr": 0.025,
+      "degro_spec": 1.0,
+      "degro_recall": 0.95,
+      "subchecks": {
+        "ok_rate_ge_min": true,
+        "degro_spec_ge_min": true,
+        "degro_recall_ge_min": true
+      }
+    }
+  },
+  "mamo_pilot_records": 0
+}

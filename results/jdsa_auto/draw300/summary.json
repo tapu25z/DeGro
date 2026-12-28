@@ -1,0 +1,206 @@
+{
+  "qwen4-35b-a3b": {
+    "self_review": {
+      "ok": 512,
+      "fda": 90.4,
+      "rsr": 83.2,
+      "car": 97.7,
+      "ur": 18.7,
+      "gate_fda": 90.4,
+      "gate_car": 97.7,
+      "gate_blocked_un_pct": 0.0,
+      "avg_llm_s": 1.95,
+      "avg_z3_ms": 8.6,
+      "cost_usd": 0.0536
+    },
+    "grounded_self_review": {
+      "ok": 512,
+      "fda": 87.3,
+      "rsr": 76.2,
+      "car": 98.4,
+      "ur": 24.4,
+      "gate_fda": 87.3,
+      "gate_car": 98.4,
+      "gate_blocked_un_pct": 0.0,
+      "avg_llm_s": 1.85,
+      "avg_z3_ms": 9.0,
+      "cost_usd": 0.0557
+    },
+    "nonunique": {
+      "ok": 512,
+      "fda": 90.8,
+      "rsr": 83.2,
+      "car": 98.4,
+      "ur": 18.1,
+      "gate_fda": 90.8,
+      "gate_car": 98.4,
+      "gate_blocked_un_pct": 0.0,
+      "avg_llm_s": 1.95,
+      "avg_z3_ms": 8.8,
+      "cost_usd": 0.0541
+    },
+    "nonunique_grounding": {
+      "ok": 512,
+      "fda": 88.5,
+      "rsr": 78.9,
+      "car": 98.0,
+      "ur": 22.6,
+      "gate_fda": 88.7,
+      "gate_car": 98.4,
+      "gate_blocked_un_pct": 0.4,
+      "avg_llm_s": 2.12,
+      "avg_z3_ms": 9.8,
+      "cost_usd": 0.0592
+    },
+    "mcnemar_raw_degro_vs_gsr": {
+      "n": 512,
+      "wins": 11,
+      "losses": 5,
+      "delta_pp": 1.17,
+      "p_raw": 0.210113525390625
+    },
+    "mcnemar_gated_degro_vs_gsr": {
+      "n": 512,
+      "wins": 12,
+      "losses": 5,
+      "delta_pp": 1.37,
+      "p_raw": 0.143463134765625
+    }
+  },
+  "deepseek-v4.1-flash-1214": {
+    "self_review": {
+      "ok": 511,
+      "fda": 86.7,
+      "rsr": 77.6,
+      "car": 95.7,
+      "ur": 25.3,
+      "gate_fda": 86.7,
+      "gate_car": 95.7,
+      "gate_blocked_un_pct": 0.0,
+      "avg_llm_s": 4.41,
+      "avg_z3_ms": 8.9,
+      "cost_usd": 0.2708
+    },
+    "grounded_self_review": {
+      "ok": 446,
+      "fda": 85.2,
+      "rsr": 73.5,
+      "car": 96.9,
+      "ur": 28.4,
+      "gate_fda": 85.2,
+      "gate_car": 96.9,
+      "gate_blocked_un_pct": 0.0,
+      "avg_llm_s": 4.27,
+      "avg_z3_ms": 9.8,
+      "cost_usd": 0.2372
+    },
+    "nonunique": {
+      "ok": 0,
+      "fda": 0.0,
+      "rsr": 0.0,
+      "car": 0.0,
+      "ur": 0.0,
+      "gate_fda": 0.0,
+      "gate_car": 0.0,
+      "gate_blocked_un_pct": 0.0,
+      "avg_llm_s": 0.0,
+      "avg_z3_ms": 0.0,
+      "cost_usd": 0
+    },
+    "nonunique_grounding": {
+      "ok": 0,
+      "fda": 0.0,
+      "rsr": 0.0,
+      "car": 0.0,
+      "ur": 0.0,
+      "gate_fda": 0.0,
+      "gate_car": 0.0,
+      "gate_blocked_un_pct": 0.0,
+      "avg_llm_s": 0.0,
+      "avg_z3_ms": 0.0,
+      "cost_usd": 0
+    },
+    "mcnemar_raw_degro_vs_gsr": {
+      "n": 0,
+      "wins": 0,
+      "losses": 0,
+      "delta_pp": 0.0,
+      "p_raw": 1.0
+    },
+    "mcnemar_gated_degro_vs_gsr": {
+      "n": 0,
+      "wins": 0,
+      "losses": 0,
+      "delta_pp": 0.0,
+      "p_raw": 1.0
+    }
+  },
+  "glm-5.3-flash": {
+    "self_review": {
+      "ok": 500,
+      "fda": 83.6,
+      "rsr": 72.6,
+      "car": 94.4,
+      "ur": 31.0,
+      "gate_fda": 83.6,
+      "gate_car": 94.4,
+      "gate_blocked_un_pct": 0.0,
+      "avg_llm_s": 0.97,
+      "avg_z3_ms": 8.7,
+      "cost_usd": 0.0845
+    },
+    "grounded_self_review": {
+      "ok": 510,
+      "fda": 82.0,
+      "rsr": 70.2,
+      "car": 93.7,
+      "ur": 33.9,
+      "gate_fda": 82.0,
+      "gate_car": 93.7,
+      "gate_blocked_un_pct": 0.0,
+      "avg_llm_s": 1.14,
+      "avg_z3_ms": 9.2,
+      "cost_usd": 0.0904
+    },
+    "nonunique": {
+      "ok": 510,
+      "fda": 80.6,
+      "rsr": 73.0,
+      "car": 88.2,
+      "ur": 34.6,
+      "gate_fda": 80.6,
+      "gate_car": 88.2,
+      "gate_blocked_un_pct": 0.0,
+      "avg_llm_s": 0.99,
+      "avg_z3_ms": 9.5,
+      "cost_usd": 0.0876
+    },
+    "nonunique_grounding": {
+      "ok": 510,
+      "fda": 81.8,
+      "rsr": 71.9,
+      "car": 91.7,
+      "ur": 33.3,
+      "gate_fda": 83.1,
+      "gate_car": 94.5,
+      "gate_blocked_un_pct": 2.8,
+      "avg_llm_s": 0.94,
+      "avg_z3_ms": 9.2,
+      "cost_usd": 0.094
+    },
+    "mcnemar_raw_degro_vs_gsr": {
+      "n": 508,
+      "wins": 19,
+      "losses": 20,
+      "delta_pp": -0.2,
+      "p_raw": 1.0
+    },
+    "mcnemar_gated_degro_vs_gsr": {
+      "n": 508,
+      "wins": 21,
+      "losses": 15,
+      "delta_pp": 1.18,
+      "p_raw": 0.40503224614076316
+    }
+  }
+}

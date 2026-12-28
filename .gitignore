@@ -7,3 +7,11 @@ __pycache__/
 api.txt
 .env
 tmp/
+citation/jdsa_q1_examples/
+citation/related_reading/
+paper_jdsa/*.aux
+paper_jdsa/*.bbl
+paper_jdsa/*.blg
+paper_jdsa/*.log
+paper_jdsa/*.out
+paper_jdsa/degro_jdsa_overleaf.zip

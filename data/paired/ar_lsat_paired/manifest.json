@@ -1,0 +1,54 @@
+{
+  "input": "data/ar_lsat/test.jsonl",
+  "input_rows": 230,
+  "model": "Qwen/Qwen4-35B-A3B",
+  "reasoning_effort": "medium",
+  "formalization_status_counts": {
+    "UNIQUE": 177,
+    "BASE_INCONSISTENT": 3,
+    "NOT_SUPPORTED": 10,
+    "MULTIPLE_OPTIONS": 10,
+    "NO_OPTION": 4
+  },
+  "unique_count": 177,
+  "unique_precision": 0.9492,
+  "overall_gold_correct": 168,
+  "avg_llm_s": 11.53,
+  "avg_z3_ms": 60.0,
+  "prompt_tokens": 197328,
+  "completion_tokens": 597799,
+  "est_cost_usd": 0.227,
+  "pair_stats": {
+    "skip_sent_intro_sentence": 82,
+    "certified_multiple_options": 326,
+    "questions_with_certified_pair": 165,
+    "skip_gold_BASE_INCONSISTENT": 3,
+    "skip_sent_header_sentence": 20,
+    "skip_reduced_UNIQUE": 241,
+    "certified_no_option_indeterminate": 217,
+    "skip_gold_NOT_SUPPORTED": 10,
+    "skip_gold_MULTIPLE_OPTIONS": 10,
+    "skip_sent_setup_sentence": 34,
+    "skip_gold_NO_OPTION": 4,
+    "skip_gold_UNIQUE": 9,
+    "gold_questions_with_no_multiple_options_pair": 3
+  },
+  "total_certified_pairs_all": 543,
+  "total_certified_pairs_one_per_question": 165,
+  "unique_games_in_one_per_question": 39,
+  "ambiguity_mode_distribution_one_per_question": {
+    "MULTIPLE_OPTIONS": 93,
+    "NO_OPTION_INDETERMINATE": 72
+  },
+  "question_type_distribution_one_per_question": {
+    "COULD_TRUE": 91,
+    "MUST_TRUE": 46,
+    "CANNOT_TRUE": 26,
+    "COULD_FALSE": 2
+  },
+  "sha256": {
+    "gold_specs": "535ea392dba46c074dfd1975fec1460a34f3c446d82e3fe4455d15f2c8368916",
+    "all_candidates": "c090cf898cd2a6a47c9ce6dcf153a040d21d4e89891784f3661e302ce77fe068",
+    "one_per_question": "997cc729f83353d298e51f2c8f55339f239cff92d4051f3d4a86133cbad1f425"
+  }
+}
