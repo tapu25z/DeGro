@@ -178,12 +178,11 @@ def main() -> None:
         ng = s["nonunique_grounding"]
         print(f"  {name:18s}: GSR={s['grounded_self_review']['acc']:5.1f} | DeGro raw={ng['acc']:5.1f} (Rec={ng['rec']}, Spec={ng['spec']}, URR={ng['urr']}) | gated={ng['gated_acc']:5.1f} (Spec={ng['gated_spec']}, URR={ng['gated_urr']}, blk={ng['gate_blk_un']}) | p_raw={s['mcnemar_raw']['p_raw']:.2e} p_gated={s['mcnemar_gated']['p_raw']:.2e}")
 
-    print("\n=== MIRA-120 Confirmatory (8 models / 6 families) ===")
-    m120_list = [
+    print("\n=== MIRA-120 Confirmatory (Core 7 models / 6 families — Holm-7) ===")
+    m120_core_list = [
         ("GPT-OSS 20B", "results/gpt-oss_20b_mira_confirmatory_remaining_120_complete.jsonl", False),
         ("GPT-OSS 120B", "results/gpt_oss_120b_mira_confirmatory_remaining_120_complete.jsonl", False),
         ("Nemotron Nano 30B", "results/nemotron_3_nano_30b_mira_confirmatory_remaining_120_complete.jsonl", False),
-        ("Nemotron Super", "results/nemotron_3_super_mira_confirmatory_remaining_120_complete.jsonl", False),
         ("Gemma 4 31B", "results/gemma4_31b_mira_confirmatory_remaining_120_complete.jsonl", False),
         ("DeepSeek V4.1 Flash", "results/jdsa_auto/mira120/mira120_deepseek-v4.1-flash-1214.jsonl", True),
         ("GLM 5.3 Flash", "results/jdsa_auto/mira120/mira120_glm-5.3-flash.jsonl", True),
@@ -191,7 +190,7 @@ def main() -> None:
     ]
     p_gated_list = []
     m120_res = []
-    for name, path, has_gate in m120_list:
+    for name, path, has_gate in m120_core_list:
         s = eval_paired_file(path, mira120_ds if not has_gate else None, has_stored_gate=has_gate)
         m120_res.append((name, s))
         p_gated_list.append(s["mcnemar_gated"]["p_raw"])
@@ -201,7 +200,14 @@ def main() -> None:
         ng = s["nonunique_grounding"]
         mc_r = s["mcnemar_raw"]
         mc_g = s["mcnemar_gated"]
-        print(f"  {name:20s}: GSR={gsr['acc']:5.1f} (R={gsr['rec']:5.1f}, S={gsr['spec']:5.1f}, U={gsr['urr']:4.1f}) | DeGro raw={ng['acc']:5.1f} (R={ng['rec']:5.1f}, S={ng['spec']:5.1f}, U={ng['urr']:4.1f}) | gated={ng['gated_acc']:5.1f} (S={ng['gated_spec']:5.1f}, U={ng['gated_urr']:4.1f}, blk={ng['gate_blk_un']:2d}) | raw_mc={mc_r['wins']}/{mc_r['losses']} p={mc_r['p_raw']:.4g} | gate_mc={mc_g['wins']}/{mc_g['losses']} p={mc_g['p_raw']:.4g} holm8={hp:.4g}")
+        print(f"  {name:20s}: GSR={gsr['acc']:5.1f} (R={gsr['rec']:5.1f}, S={gsr['spec']:5.1f}, U={gsr['urr']:4.1f}) | DeGro raw={ng['acc']:5.1f} (R={ng['rec']:5.1f}, S={ng['spec']:5.1f}, U={ng['urr']:4.1f}) | gated={ng['gated_acc']:5.1f} (S={ng['gated_spec']:5.1f}, U={ng['gated_urr']:4.1f}, blk={ng['gate_blk_un']:2d}) | raw_mc={mc_r['wins']}/{mc_r['losses']} p={mc_r['p_raw']:.4g} | gate_mc={mc_g['wins']}/{mc_g['losses']} p={mc_g['p_raw']:.4g} holm7={hp:.4g}")
+
+    print("\n=== MIRA-120 Auxiliary Within-Family NVIDIA Scale Check (Appendix C) ===")
+    s_sup = eval_paired_file("results/nemotron_3_super_mira_confirmatory_remaining_120_complete.jsonl", mira120_ds, has_stored_gate=False)
+    gsr_sup = s_sup["grounded_self_review"]
+    ng_sup = s_sup["nonunique_grounding"]
+    mc_sup = s_sup["mcnemar_gated"]
+    print(f"  {'Nemotron Super':20s}: GSR={gsr_sup['acc']:5.1f} (R={gsr_sup['rec']:5.1f}, S={gsr_sup['spec']:5.1f}, U={gsr_sup['urr']:4.1f}) | DeGro raw={ng_sup['acc']:5.1f} (R={ng_sup['rec']:5.1f}, S={ng_sup['spec']:5.1f}, U={ng_sup['urr']:4.1f}) | gated={ng_sup['gated_acc']:5.1f} (S={ng_sup['gated_spec']:5.1f}, U={ng_sup['gated_urr']:4.1f}, blk={ng_sup['gate_blk_un']:2d}) | gate_mc={mc_sup['wins']}/{mc_sup['losses']} p={mc_sup['p_raw']:.4g}")
 
     print("\n=== DRAW-Paired 256 Matched (6 models / 5 families) ===")
     draw256_ds = load_ds_map(["data/paired/draw_paired/draw_paired.jsonl"])

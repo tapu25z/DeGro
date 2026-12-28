@@ -493,7 +493,7 @@ def make_fig3() -> None:
     for c in mira_colors:
         ax_a.barh(6, 60, left=left, height=bar_h, color=c, edgecolor="white", lw=0.6)
         left += 60
-    ax_a.text(368, 6, "360p (720 cases)\n120p locked · 8 mod.", va="center", fontsize=6.7, color=NAVY)
+    ax_a.text(368, 6, "360p (720 cases)\n120p frozen · 7 mod.", va="center", fontsize=6.7, color=NAVY)
 
     # DRAW-Paired
     ax_a.barh(5, 256, height=bar_h, color=BLUE, edgecolor="white", lw=0.6)
@@ -515,15 +515,15 @@ def make_fig3() -> None:
     ax_a.barh(2, 246, left=142, height=bar_h, color="#FDBE85", edgecolor="white", lw=0.6)
     ax_a.text(396, 2, "388 LPs (142 clean,\n203 deletions)", va="center", fontsize=6.7, color=NAVY)
 
-    # MATH-500
+    # MATH-500 (Case study)
     ax_a.barh(1, 292, height=bar_h, color=PURPLE, edgecolor="white", lw=0.6)
     ax_a.barh(1, 208, left=292, height=bar_h, color="#E7D4E8", edgecolor="white", lw=0.6)
-    ax_a.text(508, 1, "500 (292 concl.,\n58.4% cov.)", va="center", fontsize=6.7, color=NAVY)
+    ax_a.text(508, 1, "500 (292 concl.,\n20B human audit)", va="center", fontsize=6.7, color=NAVY)
 
-    # ALG514
+    # ALG514 (Case study)
     ax_a.barh(0, 503, height=bar_h, color="#8856A7", edgecolor="white", lw=0.6)
     ax_a.barh(0, 11, left=503, height=bar_h, color="#E7D4E8", edgecolor="white", lw=0.6)
-    ax_a.text(522, 0, "514 (503 supp.,\n97.9% cov.)", va="center", fontsize=6.7, color=NAVY)
+    ax_a.text(522, 0, "514 (503 supp.,\n20B human audit)", va="center", fontsize=6.7, color=NAVY)
 
     ax_a.set_yticks(y)
     ax_a.set_yticklabels(labels, fontsize=7.2)
@@ -563,30 +563,28 @@ def make_fig3() -> None:
     ax_b1.spines["right"].set_visible(False)
     ax_b1.legend(ncol=2, frameon=False, fontsize=6.4, loc="upper left", handletextpad=0.3, columnspacing=0.6)
 
-    # --- Panel (c) Bottom-Right: 8-Model / 6-Family Evaluation Coverage Matrix ---
+    # --- Panel (c) Bottom-Right: Core 7-Model / 6-Family Coverage Matrix (27/28 = 96.4% dense!) ---
     ax_b2 = fig.add_subplot(gs[1, 1])
     models = [
         "GPT-OSS 20B",
         "GPT-OSS 120B",
         "Nemotron Nano",
-        "Nemotron Super",
         "Gemma 4 31B",
         "DeepSeek V4.1",
         "GLM 5.3 Flash",
         "Qwen4 35B-A3B",
     ]
-    cols = ["MIRA\n120", "DRAW\n256", "AR-LSAT\n165", "Mamo\n211", "MATH\n500"]
+    cols = ["MIRA-120", "DRAW-256", "AR-LSAT", "Mamo LP"]
     # 0=none, 1=Ollama Cloud API, 2=Modal vLLM (H100/H200), 3=Modal Serverless API
     mat = np.array(
         [
-            [1, 1, 2, 2, 1],  # GPT-OSS 20B
-            [1, 1, 2, 2, 0],  # GPT-OSS 120B
-            [1, 1, 2, 2, 0],  # Nemotron Nano
-            [1, 0, 0, 0, 0],  # Nemotron Super
-            [1, 2, 2, 2, 0],  # Gemma 4 31B
-            [3, 0, 3, 3, 0],  # DeepSeek V4.1
-            [3, 3, 3, 3, 0],  # GLM 5.3 Flash
-            [3, 3, 3, 3, 0],  # Qwen4 35B-A3B
+            [1, 1, 2, 2],  # GPT-OSS 20B
+            [1, 1, 2, 2],  # GPT-OSS 120B
+            [1, 1, 2, 2],  # Nemotron Nano
+            [1, 2, 2, 2],  # Gemma 4 31B
+            [3, 0, 3, 3],  # DeepSeek V4.1
+            [3, 3, 3, 3],  # GLM 5.3 Flash
+            [3, 3, 3, 3],  # Qwen4 35B-A3B
         ]
     )
     cmap = mpl.colors.ListedColormap(["#F1F5F9", SKY, TEAL, BLUE])
@@ -596,16 +594,16 @@ def make_fig3() -> None:
             v = mat[i, j]
             txt = "—" if v == 0 else ("OC" if v == 1 else ("vLLM" if v == 2 else "API"))
             col = "#94A3B8" if v == 0 else "white"
-            ax_b2.text(j, i, txt, ha="center", va="center", fontsize=6.2, fontweight="bold", color=col)
+            ax_b2.text(j, i, txt, ha="center", va="center", fontsize=6.8, fontweight="bold", color=col)
     ax_b2.set_xticks(np.arange(len(cols)))
-    ax_b2.set_xticklabels(cols, fontsize=6.7)
+    ax_b2.set_xticklabels(cols, fontsize=7.0)
     ax_b2.set_yticks(np.arange(len(models)))
-    ax_b2.set_yticklabels(models, fontsize=6.7)
+    ax_b2.set_yticklabels(models, fontsize=7.0)
     ax_b2.set_xticks(np.arange(-0.5, len(cols), 1), minor=True)
     ax_b2.set_yticks(np.arange(-0.5, len(models), 1), minor=True)
-    ax_b2.grid(which="minor", color="white", lw=1.2)
+    ax_b2.grid(which="minor", color="white", lw=1.4)
     ax_b2.tick_params(which="minor", bottom=False, left=False)
-    ax_b2.set_title("(c) 8-Model / 6-Family Coverage & Backends", loc="left", fontsize=8.6, fontweight="bold", color=NAVY, pad=6)
+    ax_b2.set_title("(c) Core 7-Model Matrix (27/28 = 96.4%)", loc="left", fontsize=8.6, fontweight="bold", color=NAVY, pad=6)
 
     fig.savefig(OUT_DIR / "fig3_benchmark_suite.pdf", bbox_inches="tight", pad_inches=0.06)
     plt.close(fig)
@@ -710,11 +708,11 @@ def make_fig4() -> None:
         "GPT-OSS 20B": (PURPLE, "P", "--"),
         "Nemotron Nano": (SLATE, "X", ":"),
     }
-    # Regime separation: x=0,1,2 are Paired Verification (MIRA-120, AR-LSAT, DRAW-256); x=3.15 is End-to-End (Mamo)
+    # Regime separation: x=0,1,2 are Paired Verification (MIRA-120, AR-LSAT, DRAW-256); x=3.10 is End-to-End (Mamo)
     ax1.axvline(2.55, color=SLATE, lw=0.9, ls="--", zorder=1)
-    ax1.axvspan(2.55, 3.85, color="#F8FAFC", zorder=0)
-    ax1.text(1.0, 102.5, "Paired Verification", fontsize=6.6, fontweight="bold", ha="center", color=NAVY)
-    ax1.text(3.20, 102.5, "End-to-End", fontsize=6.6, fontweight="bold", ha="center", color=SLATE)
+    ax1.axvspan(2.55, 3.55, color="#F8FAFC", zorder=0)
+    ax1.text(1.0, 102.5, "Paired Verification", fontsize=6.8, fontweight="bold", ha="center", color=NAVY)
+    ax1.text(3.05, 102.5, "End-to-End", fontsize=6.8, fontweight="bold", ha="center", color=SLATE)
 
     for name in order:
         col, mk, ls = palette[name]
@@ -724,19 +722,14 @@ def make_fig4() -> None:
         if name in d256_acc:
             p_xs.append(2)
             p_ys.append(d256_acc[name])
-        ax1.plot(p_xs, p_ys, color=col, marker=mk, linestyle=ls, lw=1.55, markersize=5.0, label=name, zorder=3)
+        ax1.plot(p_xs, p_ys, color=col, marker=mk, linestyle=ls, lw=1.6, markersize=5.2, label=name, zorder=3)
         # Light dotted connector across task-regime boundary to Mamo LP
-        ax1.plot([p_xs[-1], 3.10], [p_ys[-1], mamo_acc[name]], color=col, linestyle=":", lw=1.0, alpha=0.65, zorder=2)
-        ax1.scatter([3.10], [mamo_acc[name]], color=col, marker=mk, s=28, zorder=4)
+        ax1.plot([p_xs[-1], 3.05], [p_ys[-1], mamo_acc[name]], color=col, linestyle=":", lw=1.05, alpha=0.65, zorder=2)
+        ax1.scatter([3.05], [mamo_acc[name]], color=col, marker=mk, s=32, zorder=4)
 
-    # Mark MATH-500 (GPT-OSS 20B) inside End-to-End zone
-    ax1.scatter([3.52], [53.8], color=PURPLE, marker="*", s=95, zorder=5)
-    ax1.annotate("MATH-500\n(20B: 53.8%)", xy=(3.52, 56.5), xytext=(2.70, 81.5), fontsize=6.4, color=PURPLE, fontweight="bold",
-                 arrowprops=dict(arrowstyle="->", color=PURPLE, lw=0.9))
-
-    ax1.set_xticks([0, 1, 2, 3.10])
-    ax1.set_xticklabels(["MIRA-120\n(Templ. Alg.)", "AR-LSAT\n(Logic CSP)", "DRAW-256\n(NL Alg.)", "Mamo LP\n(Opt. Exact)"], fontsize=6.9)
-    ax1.set_xlim(-0.25, 3.80)
+    ax1.set_xticks([0, 1, 2, 3.05])
+    ax1.set_xticklabels(["MIRA-120\n(Templ. Alg.)", "AR-LSAT\n(Logic CSP)", "DRAW-256\n(NL Alg.)", "Mamo LP\n(Opt. Exact)"], fontsize=7.0)
+    ax1.set_xlim(-0.25, 3.45)
     ax1.set_ylim(24, 107)
     ax1.set_ylabel("Accuracy (%)", fontsize=8.0)
     ax1.set_title("(a) Cross-Domain Reliability Gradient", loc="left", fontsize=8.6, fontweight="bold", color=NAVY, pad=6)
