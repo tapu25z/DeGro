@@ -1,6 +1,6 @@
 Dear Editor-in-Chief and Editorial Board of the *International Journal of Data Science and Analytics*,
 
-We are pleased to submit our original research manuscript entitled **"DeGro: Target Determinacy Verification and Grounded Repair for Executable Mathematical Reasoning"** for consideration as a regular research article in the *International Journal of Data Science and Analytics* (JDSA).
+We are pleased to submit our original research manuscript entitled **"DeGro and DeGroBench: Target Determinacy Verification, Grounded Repair, and Multi-Domain Auditing for Executable Analytical Reasoning"** for consideration as a regular research article in the *International Journal of Data Science and Analytics* (JDSA).
 
 ### Motivation and Fit with JDSA Scope
 Large language models (LLMs) are increasingly deployed as natural-language front ends to symbolic solvers and optimization engines for quantitative reasoning, scheduling, and prescriptive analytics. While existing verification pipelines catch syntax or runtime crashes, an executable specification can still run cleanly and return a plausible numerical or logical decision while omitting source constraints or implicit domain restrictions. In data-driven decision support and analytical modeling, silently completing underconstrained models with unsupported assumptions creates a serious reliability hazard.

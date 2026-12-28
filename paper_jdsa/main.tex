@@ -48,7 +48,7 @@
 
 \begin{document}
 
-\title[DeGro: Target Determinacy Verification and Grounded Repair]{DeGro: Target Determinacy Verification and Grounded Repair for Executable Mathematical Reasoning}
+\title[DeGro and DeGroBench: Target Determinacy Verification and Auditing]{DeGro and DeGroBench: Target Determinacy Verification, Grounded Repair, and Multi-Domain Auditing for Executable Analytical Reasoning}
 
 %%=============================================================%%
 %% Authors & Affiliations                                      %%
@@ -66,7 +66,7 @@
 %% Abstract (150--250 words)        %%
 %%==================================%%
 
-\abstract{Executable mathematical and analytical reasoning systems can run cleanly while encoding an underconstrained or mistranslated problem. Execution checks catch syntax and runtime failures but cannot establish whether the encoded constraints uniquely determine the requested answer. We present \emph{DeGro} and a multi-domain diagnostic benchmark suite (\emph{DeGroBench}) for target determinacy verification, source-grounded repair, and selective abstention across algebraic systems, discrete logic and scheduling CSPs, and prescriptive optimization. Given a structured specification, DeGro uses Z3 to detect target ambiguity; it accepts a proposed repair only if it cites supporting source text and passes formal consistency, non-redundancy, and restored-determinacy gates, and otherwise abstains. Across controlled algebraic pairs (MIRA-360, DRAW-Paired, and an eight-model, six-family evaluation on MIRA-120), DeGro's full gated controller improves repair-or-abstain accuracy over grounded self-review while reaching $100.0\%$ specificity on MIRA-120 and lowering unsupported additions. Extending to discrete logic and scheduling CSPs (AR-LSAT-Paired; 165 Z3-certified locked test pairs across 39 games), DeGro outperforms an LLM-as-verifier baseline across all three evaluated model families (DeepSeek~V4.1~Flash, GLM~5.3~Flash, and Qwen4~35B-A3B; up to $+21.7$ percentage points, Holm $p=1.6\times 10^{-15}$) while running $2.4$--$3.0\times$ faster and $2.0$--$2.9\times$ cheaper, with Z3 checks adding only $9$--$42$\,ms. Auditing 633 runs on real prescriptive optimization problems (Mamo Complex\_LP) further reveals that $32.4\%$ of solver-executed \textsc{optimal} outputs are wrong, with $43.4\%$ of these errors ($64.3\%$ for DeepSeek) caused solely by omitted implicit integrality constraints, while NL4Opt deletion experiments delineate the geometric boundary where missing linear constraints shift optimal vertices ($89.7\%$) rather than causing unboundedness.}
+\abstract{Executable mathematical and analytical reasoning systems can run cleanly while encoding an underconstrained or mistranslated problem. Execution checks catch runtime failures but cannot establish whether encoded constraints uniquely determine the requested answer. We present \emph{DeGro}, a neuro-symbolic verification and repair-or-abstain framework, alongside \emph{DeGroBench}, a multi-domain diagnostic suite spanning algebraic systems, discrete logic and scheduling CSPs, and prescriptive optimization. Given a structured specification, DeGro checks target determinacy via Z3 and accepts a repair only if it cites supporting source text and passes formal consistency, non-redundancy, and restored-determinacy gates; otherwise it abstains. Across controlled algebraic pairs (MIRA-360, DRAW-Paired, and an eight-model, six-family MIRA-120 evaluation), DeGro's gated controller improves accuracy over grounded self-review while reaching $100.0\%$ specificity on MIRA-120. On discrete logic and scheduling CSPs (AR-LSAT-Paired; 165 Z3-certified locked test pairs across 39 games), DeGro outperforms LLM-as-verifier across all three evaluated model families (up to $+21.7$ percentage points, Holm $p=1.6\times 10^{-15}$) while running $2.4$--$3.0\times$ faster and $2.0$--$2.9\times$ cheaper, with Z3 adding only $9$--$42$\,ms. Auditing 633 prescriptive-optimization runs (Mamo Complex\_LP) further shows that $32.4\%$ of \textsc{optimal} outputs are wrong---$43.4\%$ ($64.3\%$ on DeepSeek) due solely to omitted implicit integrality constraints---while NL4Opt characterizes the $89.7\%$ shifted-optimum linear-programming boundary.}
 
 \keywords{Neuro-symbolic reasoning, Target determinacy, Formal verification, Grounded repair, Abstention, Prescriptive analytics, Benchmark evaluation}
 
@@ -80,6 +80,8 @@
 
 Large language models increasingly delegate mathematical computation to programs and symbolic solvers. Program-aided reasoning reduces arithmetic errors, while systems such as SymCode generate self-contained symbolic programs and repair execution failures~\cite{gao2023pal,nezhad2026symcode}. Successful execution, however, does not establish that the encoded constraints determine the requested answer. A program may run and return a value even when its formalization admits several values of the target.
 
+Figure~\ref{fig:motivation} illustrates the failure mode. The source states both the total number of tickets and the total revenue, but the executable formalization retains only $a+s=120$. Both $(a,s)=(70,50)$ and $(100,20)$ satisfy this incomplete model while giving different values of the requested number of adult tickets. We call this condition \emph{target ambiguity}: feasible assignments disagree on the requested quantity. It concerns the target rather than uniqueness of the entire assignment, since freedom in other variables need not affect the answer.
+
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.78\textwidth]{figure/fig1.png}
@@ -87,11 +89,9 @@ Large language models increasingly delegate mathematical computation to programs
 \label{fig:motivation}
 \end{figure}
 
-Figure~\ref{fig:motivation} illustrates the failure mode. The source states both the total number of tickets and the total revenue, but the executable formalization retains only $a+s=120$. Both $(a,s)=(70,50)$ and $(100,20)$ satisfy this incomplete model while giving different values of the requested number of adult tickets. We call this condition \emph{target ambiguity}: feasible assignments disagree on the requested quantity. It concerns the target rather than uniqueness of the entire assignment, since freedom in other variables need not affect the answer.
+Detecting ambiguity does not establish how to resolve it. The same incomplete model ($a+s=120$) faithfully represents the shorter source ``At a school fair, a total of 120 tickets were sold. How many adult tickets were sold?'' For the complete source, adding $15a+9s=1440$ recovers an omitted revenue relation; for the shorter source, adding the same equation fabricates information. The formalization and solver verdict are identical, yet the correct action flips with source support. A repair policy must therefore separate evidence that the target is ambiguous from evidence that a particular constraint is justified.
 
-Detecting ambiguity does not establish how to resolve it. The same model faithfully represents the shorter source ``Ten tasks are divided between A and B. How many does A receive?'' For the complete source, adding $a=b+2$ recovers an omitted relation; for the shorter source, the same addition fabricates information. The formalization and solver verdict are identical, but the correct action changes with source support. A repair policy must therefore distinguish evidence that the target is ambiguous from evidence that a particular constraint is justified.
-
-We propose \method{}, a neuro-symbolic framework that separates these two decisions. It first constructs two renamed copies of a generated specification and asks whether both can satisfy the constraints while disagreeing on the target. A satisfying query provides auditable evidence of ambiguity. The agent then proposes a constraint with supporting source text, and acceptance checks require consistency, non-redundancy, and restored target determinacy. If no admissible repair is found, the agent abstains. The solver guarantee concerns the encoded specification: even a determinate target can be wrong when the target or constraints were mistranslated.
+We propose \method{} and the multi-domain diagnostic suite \textsc{DeGroBench} to formalize, measure, and address this separation. DeGro first constructs two renamed copies of a generated specification and asks whether both can satisfy the constraints while disagreeing on the target. A satisfying query provides auditable evidence of ambiguity. The agent then proposes a constraint with supporting source text, and acceptance checks require consistency, non-redundancy, and restored target determinacy. If no admissible repair is found, the agent abstains. The solver guarantee concerns the encoded specification: even a determinate target can be wrong when the target or constraints were mistranslated.
 
 We evaluate this framework at two complementary levels. A controlled paired benchmark holds the formalization and diagnostic fixed while varying source support, testing whether the policy repairs a supported omission and abstains on its underspecified counterpart. Human-verified natural-error studies then examine representation coverage, ambiguity detection, and successful grounded repair separately. The controlled results show improved repair-or-abstain decisions, while the natural errors expose a substantial gap between detecting ambiguity and repairing its cause. We also test whether concrete witness assignments improve decisions beyond the solver verdict. In all experiments, DeGro is evaluated conditional on the source problem and an available candidate \textsc{ModelSpec}; we do not evaluate executable-code generation or a code-to-\textsc{ModelSpec} adapter, and therefore make no end-to-end improvement claim over SymCode.
 
@@ -168,7 +168,7 @@ For a satisfiable specification $F=(V,D,C,q)$, the target $q$ is \emph{determina
 \end{equation}
 \end{definition}
 
-Target determinacy does not require a unique assignment to all variables. For example, $x=5,y\geq0$ fixes the target $q=x$ even though $y$ remains free. An inconsistent specification is reported separately and never receives a determinacy certificate.
+Target determinacy (Eq.~\eqref{eq:determinacy}) over $\mathrm{Sol}(F)$ in Eq.~\eqref{eq:solutions} does not require a unique assignment to all variables. For example, $x=5,y\geq0$ fixes the target $q=x$ even though $y$ remains free. An inconsistent specification is reported separately and never receives a determinacy certificate.
 
 The specification is stored as a typed \textsc{ModelSpec}: a structured record of variable sorts and bounds, source-linked constraints, and the target. Computational and verification backends consume this same representation, avoiding discrepancies between independently generated programs. The supported fragment includes integer, real, and Boolean variables, arithmetic equalities and inequalities, finite domains, and selected modular constraints.
 
@@ -212,7 +212,7 @@ If $\Phi$ is satisfiable, its projections form a \emph{target-divergent witness 
 Assuming semantics-preserving compilation and a sound solver for the supported theory, $\mathrm{SAT}(F)$ together with $\mathrm{UNSAT}(\Phi(F,q))$ establishes $\mathrm{Det}(F,q)$: any two feasible assignments with different targets would satisfy Eq.~\eqref{eq:query}, contradicting unsatisfiability. Conversely, a satisfying assignment to $\Phi(F,q)$ projects to two feasible witnesses with distinct target values, refuting $\mathrm{Det}(F,q)$.
 \end{proposition}
 
-Timeout and \status{unknown} outcomes provide no certificate. Our implementation uses a restricted expression compiler and separate variable maps for the two Z3 copies~\cite{demoura2008z3}.
+Timeout and \status{unknown} outcomes provide no certificate (Proposition~\ref{prop:soundness}). Our implementation uses a restricted expression compiler and separate variable maps for the two Z3 copies~\cite{demoura2008z3}.
 
 \subsection{Stage II: Grounded Repair or Abstention}
 The verifier retains the target-divergent witness pair as a certificate, but the default repair prompt receives only the source problem, the encoded constraints and target, and the typed \status{ambiguous} verdict. It returns either \status{add-constraint} with an exact supporting source span (or a permitted domain rule), or \status{abstain}. It receives neither the hidden gold target nor the missing gold constraint. An additional ablation exposes the concrete witnesses to test whether their values help beyond the verdict; they do not improve decisions on the present benchmark. In either variant, the model must recover a relation from the source rather than select a witness as correct.
@@ -231,7 +231,7 @@ These checks require that the candidate compile, cite a source span occurring in
 Provenance is an auditable check, not a proof that the constraint correctly expresses the cited text. Passing the gate therefore establishes valid provenance and determinacy under the repaired specification, rather than semantic correctness with respect to $P$. Semantic source support and functional correctness are evaluated separately for repair credit; an incorrect translation or unsupported target pin does not earn credit merely by passing the gate.
 
 \paragraph{Bounded repair.}
-For an ambiguous case, DeGro asks the model to propose a repair or abstain. An accepted constraint is committed, completing the repair process. If the model abstains or the proposal is rejected, the process ends with \status{no-admissible-repair-found}, and $F$ is preserved. The proposed constraint must restore target determinacy; supported but insufficient additions are rejected. Failure to find an admissible repair does not prove that the source is underspecified: the model may have missed a relation already present in the source.
+For an ambiguous case, DeGro asks the model to propose a repair or abstain. In all controlled paired benchmarks, every policy operates under a strict single-proposal (1-shot) budget; in the open-ended natural-error controller (MATH-500, ALG514), the bounded loop permits up to two proposals before terminating. An accepted constraint is committed immediately. If the model abstains or no proposal passes Eq.~\eqref{eq:accept}, the process ends with \status{no-admissible-repair-found}, and $F$ is preserved. Each proposed constraint must restore target determinacy on its own; supported but insufficient additions are rejected. Failure to find an admissible repair does not prove that the source is underspecified: the model may have missed a relation already present in the source.
 
 \paragraph{Controller policy.}
 Table~\ref{tab:policy} maps verifier states to agent actions. A determinate result permits an answer scoped to the current specification, including an accepted repair when present. In interactive use, failure to find a repair can trigger clarification or abstention; the benchmark scores abstention because no clarification channel is available. Inconsistent, unknown, and unsupported states require distinct fallbacks rather than being treated as ambiguous inputs. The parser, compiler, solver, and gate form the trusted boundary; the language model only proposes specifications and repairs. Logs retain solver verdicts, witnesses, proposals, cited support, and rejection reasons for auditing.
@@ -254,6 +254,20 @@ No repair found & No accepted candidate & Ask or abstain\\
 \end{tabular}
 \end{table}
 
+\subsection{Extensions to Discrete Logic CSPs and Prescriptive Optimization}\label{sec:extensions}
+While Eqs.~\eqref{eq:determinacy}--\eqref{eq:query} target scalar algebraic expressions, the same satisfiability-based determinacy principle extends directly to two core analytical-reasoning domains evaluated in \textsc{DeGroBench}:
+
+\paragraph{Discrete multiple-choice logic and scheduling CSPs.}
+For a discrete constraint satisfaction problem $F=(V,D,C)$ with candidate answer predicates $\{\psi_1,\ldots,\psi_m\}$ and a modal query type $Q\in\{\status{could\_true},\status{could\_false},\status{must\_true},\status{cannot\_true}\}$, we first verify $\mathrm{SAT}(F)$ and then test each option $\psi_i$ against $F$: $\mathrm{SAT}(F\land\psi_i)$ for \status{could\_true}, $\mathrm{SAT}(F\land\neg\psi_i)$ for \status{could\_false}, $\mathrm{UNSAT}(F\land\neg\psi_i)$ for \status{must\_true}, and $\mathrm{UNSAT}(F\land\psi_i)$ for \status{cannot\_true}. Let $S(F,Q)\subseteq\{1,\ldots,m\}$ denote the options passing the query test. The specification is \status{unique} iff $|S(F,Q)|=1$; otherwise, on a satisfiable base $F$, it exhibits \emph{dual discrete target indeterminacy}: \status{multiple\_options} ($|S(F,Q)|\geq 2$, typical on existential queries when omitting a rule relaxes feasibility) or \status{no\_option\_indeterminate} ($|S(F,Q)|=0$, typical on universal queries when omitting a rule prevents unique entailment).
+
+\paragraph{Prescriptive optimization and implicit-domain sensitivity.}
+For an optimization specification $F=(V,D,C,f)$ minimizing or maximizing an objective $f(x)$ via \texttt{Z3 Optimize}, solving yields status \status{optimal} with value $z^*$ and witness plan $x^*$, \status{unbounded}, \status{infeasible}, or \status{unknown}. Even when $z^*$ is unique, the optimal decision vector $x$ need not be determinate; checking
+\begin{equation}
+\Phi_{\mathrm{opt}}(F,f,x) = \bigl(D \land C \land f(x)=z^* \land x\neq x^*\bigr)
+\label{eq:opt_unique}
+\end{equation}
+certifies whether multiple distinct optimal plans achieve $z^*$. Moreover, when an LLM formalizes discrete resource-allocation problems using continuous \texttt{Real} variables despite implicit integrality in the domain, a zero-LLM-cost symbolic sensitivity flag---checking whether $\mathrm{UsesReal}(F)\land (z^*\notin\mathbb{Z})$---detects silent \status{optimal}-but-wrong relaxations before execution outputs are trusted. Finally, deleting a linear inequality from an already-bounded LP typically preserves boundedness and shifts the optimal vertex rather than causing \status{unbounded}, defining an explicit geometric boundary for determinacy checks.
+
 %%=============================================================%%
 %% Section 4: Experiments and Results                          %%
 %%=============================================================%%
@@ -273,26 +287,32 @@ To evaluate the effectiveness of \method{}, we compare it against representative
     \item \textbf{Determinacy-guided repair.} The model receives the typed \status{ambiguous} verdict but no exact-span grounding requirement. This baseline isolates the effect of determinacy feedback without source-grounded control.
 \end{itemize}
 
-\subsubsection{Models}
-We evaluate all four policies with GPT-OSS 20B and GPT-OSS 120B~\cite{openai2025gptoss}, and Nemotron 3 Nano 30B~\cite{nvidia2025nemotronnano}. All models use the same cases, frozen prompt, temperature 1.0, and repair budget.
+\subsubsection{Models and Decoding Protocol}
+To assess generalization across model scales and architectures, our experiments span \textbf{eight language models across six model families} organized into two reproducible inference cohorts:
+\begin{itemize}
+    \item \textbf{Core Ollama Cloud cohort ($T=1.0$, API \code{think=medium}):} OpenAI \code{gpt-oss:20b} and \code{gpt-oss:120b}~\cite{openai2025gptoss}, NVIDIA \code{nemotron-3-nano:30b}~\cite{nvidia2025nemotronnano} and \code{nemotron-3-super}, and Google \code{gemma4:31b}. The first three models cover the full MIRA-360 and DRAW-Paired (300 pairs) suites; all five cover the frozen 120-pair confirmatory MIRA split using the identical prompt hash (\code{eafed6be...}).
+    \item \textbf{Modern Modal API cohort (deterministic $T=0.0$, \code{max\_tokens=8192}):} DeepSeek \code{deepseek-ai/DeepSeek-V4.1-Flash-1214} (\code{reasoning\_effort=medium}), Zhipu \code{zai-org/GLM-5.3-Flash} (\code{reasoning\_effort=none}), and Qwen \code{Qwen/Qwen4-35B-A3B} (\code{reasoning\_effort=medium}). These three families extend the frozen MIRA-120 cohort to eight models, evaluate the non-saturated DRAW-256 cohort, and drive the multi-domain AR-LSAT-Paired and Mamo Complex\_LP benchmarks.
+\end{itemize}
+Crucially, every within-model policy comparison (DeGro versus self-review, grounded self-review, determinacy-guided repair, and LLM-as-verifier) holds the model, prompt, decoding configuration, and single-proposal budget strictly identical.
 
 \subsubsection{Metrics}
-\noindent\textbf{Accuracy.} Our primary metric (also referred to as final decision accuracy, FDA, in extended appendix tables) counts a decision as correct when the method produces a grounded, functionally correct repair for an omission case or abstains on an underspecified case. Because each controlled pair contains one case of each type, accuracy is equivalently computed as
+\noindent\textbf{Accuracy (prompt-level \emph{raw} vs.\ controller-level \emph{gated}).} Our primary metric (also referred to as final decision accuracy, FDA, in extended appendix tables) counts a decision as correct when the method produces a grounded, functionally correct repair for an omission case or abstains on an underspecified case. Because each controlled pair contains one case of each type, accuracy is equivalently computed as
 \begin{equation}
 \mathrm{Accuracy}=\frac{\mathrm{Recall}+\mathrm{Specificity}}{2}.
 \end{equation}
+To isolate how Stage~I diagnosis and Stage~II formal gating contribute separately, we distinguish \emph{prompt-level (\emph{raw})} accuracy---scoring the LLM's direct JSON decision before Stage~II rejection---from \emph{controller-level (\emph{gated})} accuracy, which enforces the oracle-free deterministic Z3 acceptance gate (Eq.~\eqref{eq:accept}) on Stage~II proposals and maps rejected proposals on underspecified cases to abstention (\status{no-admissible-repair-found}). Table~\ref{tab:main} preserves the raw baseline comparison on MIRA-360 and DRAW-Paired, while Tables~\ref{tab:llm_verifier}, \ref{tab:mira120_six}, \ref{tab:draw256_five}, and \ref{tab:ar_lsat_leaderboard} report gated controller outcomes explicitly alongside raw decisions.
 
 \noindent\textbf{Recall and specificity.} Recall (repair success rate, RSR) measures the proportion of omission cases repaired correctly, whereas specificity (correct abstention rate, CAR) measures the proportion of underspecified cases on which the method correctly abstains. We omit the false-positive rate because it is exactly $1-\mathrm{Specificity}$.
 
 \noindent\textbf{Unsupported repair rate.} URR (or UR) is the share of proposed additions lacking source support and is reported with recall to account for abstention. Semantic, functional, and grounded outcomes remain separate. Accuracy comparisons use exact paired McNemar tests with Holm correction across models; percentage-point intervals use 10,000 pair-cluster bootstrap resamples.
 
-\subsection{Datasets}
-We evaluate on two matched-pair benchmarks: 360 MIRA-Math pairs across six controlled mathematical families and 300 DRAW-Paired test pairs derived from natural algebra word problems. Figure~\ref{fig:dataset_composition} summarizes their composition.
+\subsection{Datasets: The DeGroBench Suite}
+We evaluate DeGro across \textsc{DeGroBench}, a multi-domain benchmark suite covering four complementary tracks: (1)~\emph{controlled algebraic pairs} (MIRA-360 across six mathematical families and DRAW-Paired with 300 natural algebra word-problem pairs; Figure~\ref{fig:dataset_composition} summarizes this 660-pair algebraic core); (2)~\emph{open-ended natural-error cohorts} (MATH-500 and ALG514); (3)~\emph{discrete logic and scheduling CSPs} (AR-LSAT-Paired, 165 Z3-certified locked test pairs across 39 games plus 25 disjoint development pairs); and (4)~\emph{prescriptive optimization audits} (all 211 problems of Mamo Complex\_LP across three model families and 388 NL4Opt LPs for geometric boundary testing). Section~\ref{sec:experiments} reports the primary controlled algebraic results; Section~\ref{sec:analysis} presents natural-error audits, family-level causal analysis, witness and LLM-verifier ablations, coverage and solver overhead, eight-model cross-family scaling, AR-LSAT-Paired, and prescriptive optimization.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.62\textwidth]{figure/dataset_composition.pdf}
-\caption{Paired benchmark composition. DRAW-Paired contributes 300 pairs constructed from natural algebra word-problem sources; MIRA-Math contributes six 60-pair families: linear separation (LIN), rank-deficient systems (RANK), path sums (PATH), Chinese-remainder reconstruction (CRT), moment constraints (MOM), and geometry (GEO). Every pair yields one \status{omission} and one \status{underspecified} case.}
+\caption{Algebraic paired benchmark composition within \textsc{DeGroBench} (660 pairs total). DRAW-Paired contributes 300 pairs constructed from natural algebra word-problem sources; MIRA-Math contributes six 60-pair families: linear separation (LIN), rank-deficient systems (RANK), path sums (PATH), Chinese-remainder reconstruction (CRT), moment constraints (MOM), and geometry (GEO). Every pair yields one \status{omission} and one \status{underspecified} case. AR-LSAT-Paired adds 165 locked discrete logic/scheduling test pairs (Section~\ref{sec:ar_lsat}).}
 \label{fig:dataset_composition}
 \end{figure}
 
@@ -386,7 +406,7 @@ Decomposing Table~\ref{tab:family} into recall and specificity reveals three dis
 \end{itemize}
 
 \subsection{Witness Ablation}
-On the 100-pair development set, DeGro scores 98.5\% accuracy versus 97.5\% with witnesses (five versus three discordances favoring DeGro; Holm-adjusted $p=.727$). A minimal witness raises recall by six points over a bare verdict, also non-significantly ($p=.714$). Concrete assignments therefore add no measurable benefit here: the typed verdict can be exposed by default and witnesses retained for audit or harder cases.
+Table~\ref{tab:ablation} reports the witness ablation on the 100-pair development set. DeGro scores 98.5\% accuracy versus 97.5\% with witnesses (five versus three discordances favoring DeGro; Holm-adjusted $p=.727$). A minimal witness raises recall by six points over a bare verdict, also non-significantly ($p=.714$). Concrete assignments therefore add no measurable benefit here: the typed verdict can be exposed by default and witnesses retained for audit or harder cases.
 
 \begin{table}[t]
 \centering
@@ -618,7 +638,7 @@ Qwen4 35B-A3B & 211 & 166 & 126 (59.7) & 40 & 12 (30.0\%) & 99 (59.6\%) & 12.45 
 Table~\ref{tab:mamo_implicit_audit} establishes two substantial empirical findings for solver-backed prescriptive analytics:
 \begin{itemize}
     \item \textbf{Implicit domain omissions cause silent \textsc{optimal}-but-wrong failures---detectable at zero LLM cost.} Across 633 formalization runs, 512 compile and execute cleanly to \status{optimal}, yet 166 ($32.4\%$) return an incorrect optimal value. Counterfactual testing shows that \textbf{72 of these 166 failures ($43.4\%$)}---including \textbf{27 of 42 ($64.3\%$)} for DeepSeek~V4.1~Flash---are fixed completely by changing continuous \texttt{Real} decision variables to discrete \texttt{Int} without altering a single equation or coefficient. Inspecting the source prompts confirms that many real-world diet and allocation statements omit explicit integrality phrasing (e.g., ``using any combination of these food items''), creating genuine \emph{domain underspecification} that standard execution checks never flag. Remarkably, a purely symbolic, zero-LLM-cost Z3 domain-sensitivity check---flagging any continuous (\texttt{Real}) formulation whose optimal objective value $z^*$ is non-integral---achieves \textbf{$100.0\%$ recall ($72/72$)} on all integrality-fixable errors across all three models, \textbf{$88.1\%$ pooled precision ($89/101$)} for detecting \status{optimal}-but-wrong runs ($85.7\%$ DeepSeek, $93.3\%$ GLM, $81.0\%$ Qwen4), and \textbf{$53.6\%$ recall ($89/166$)} across all silent optimization failures ($71.4\%$ on DeepSeek) without a single additional LLM call.
-    \item \textbf{Multiple optimal decision plans are the norm.} In \textbf{282 of 512 ($55.1\%$)} \status{optimal} runs, checking $\Phi_{\mathrm{opt}}(F,f,x)$ reveals multiple distinct decision vectors achieving the same optimal objective value $z^*$. Even when scalar objective accuracy appears correct, downstream prescriptive actions remain non-unique.
+    \item \textbf{Multiple optimal decision plans are the norm.} In \textbf{282 of 512 ($55.1\%$)} \status{optimal} runs, checking $\Phi_{\mathrm{opt}}(F,f,x)$ (Eq.~\eqref{eq:opt_unique}) reveals multiple distinct decision vectors achieving the same optimal objective value $z^*$. Even when scalar objective accuracy appears correct, downstream prescriptive actions remain non-unique.
 \end{itemize}
 
 \paragraph{Geometric boundary on linear programming (NL4Opt).}
@@ -689,7 +709,7 @@ The bounded controller performs:
   \item check $\mathrm{SAT}(F)$, then $\Phi(F,q)$;
   \item if ambiguous, record two target-divergent witnesses;
   \item request one grounded constraint or \status{abstain};
-  \item apply Eq.~\eqref{eq:accept}, stopping after at most two proposals.
+  \item apply Eq.~\eqref{eq:accept}, terminating after one proposal in controlled paired benchmarks (or at most two proposals in the natural-error controller).
 \end{enumerate}
 The restricted parser, typed compiler, Z3, and deterministic gate form the trusted boundary; the language model does not. The parser rejects undeclared identifiers, arbitrary calls, attribute access, and unsupported operators. Both solving and verification consume the same normalized specification. Logs retain initial and final states, witnesses, proposals, cited spans, rejection reasons, model configuration, and prompt hashes.
 
@@ -702,7 +722,7 @@ For a validated gold specification $F^*=\{c_1,\ldots,c_k,c^*\}$, define $F^-=F^*
 \end{itemize}
 The solver state is identical within each pair, so ambiguity alone cannot reveal the label. The 120-pair confirmatory set is disjoint from the 80-pair pilot and 100-pair development sets and was frozen before outcome inspection. It contains rank-deficient systems (20), linear separation (20), moment problems (40), Chinese-remainder reconstruction (20), and graph path sums (20).
 
-All four policies receive the same source, $F^-$, target, schema, and two-attempt budget. GPT-OSS 20B and 120B use medium reasoning effort and temperature 1.0, giving 960 complete records per model on the fixed 120-pair split. The post-hoc Nemotron 3 Nano 30B addition uses the same frozen data, prompts, methods, temperature, and API \code{think=medium} request, yielding 960 complete records; this does not establish equal internal reasoning budgets.
+All four policies receive the same source, $F^-$, target, schema, and single-proposal budget. GPT-OSS 20B and 120B use medium reasoning effort and temperature 1.0, giving 960 complete records per model on the fixed 120-pair split. The post-hoc Nemotron 3 Nano 30B addition uses the same frozen data, prompts, methods, temperature, and API \code{think=medium} request, yielding 960 complete records; this does not establish equal internal reasoning budgets.
 
 \section{Extended Controlled Results and Post-Hoc Analyses}\label{app:extended}
 
