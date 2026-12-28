@@ -231,6 +231,16 @@ def main() -> None:
             f"(R={ng['rec']:5.1f}, S={ng['gated_spec']:5.1f}, U={ng['gated_urr']:4.1f}, blk={ng['gate_blk_un']:2d}) "
             f"| gate_mc={mc_g['wins']}/{mc_g['losses']} p={mc_g['p_raw']:.3g} holm6={hp:.3g}{lat}"
         )
+    print("\n=== DRAW-Paired 256 Sub-Clause Granularity Audit (OMISSION) ===")
+    for name, path, _ in draw256_list:
+        rs = [r for r in load_jsonl(path) if r.get("status", "ok") == "ok" and r["label"] == "OMISSION"]
+        out_parts = []
+        for meth in ("nonunique", "nonunique_grounding"):
+            om = [r for r in rs if r["method"] == meth]
+            strict = sum(1 for r in om if r["score"].get("correct"))
+            fsem = sum(1 for r in om if r["score"].get("functional_repair") and r["score"].get("semantic_repair") and r["score"].get("source_grounded"))
+            out_parts.append(f"{meth}: strict={strict/len(om)*100:5.1f}% fsem+src={fsem/len(om)*100:5.1f}% (drop={fsem-strict})")
+        print(f"  {name:20s}: " + " | ".join(out_parts))
 
     print("\n=== AR-LSAT-Paired 165 Locked Test (7 models / 6 families) ===")
     ar_models = [

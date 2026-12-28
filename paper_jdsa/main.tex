@@ -85,8 +85,8 @@ Figure~\ref{fig:motivation} illustrates this failure mode. The source specifies 
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.78\textwidth]{figure/fig1.png}
-\caption{An executable but target-ambiguous formalization caused by an omitted constraint. The source specifies both total tickets ($a+s=120$) and total revenue ($15a+9s=1440$), but the incomplete model retains only $a+s=120$. Although the program executes cleanly, two feasible assignments ($a=70$ and $a=100$) yield different target values, showing that executability does not imply target determinacy.}
+\includegraphics[width=\textwidth]{figure/fig1_motivation.pdf}
+\caption{Executable underformalization and paired target-ambiguity symmetry. \textbf{(a)}~An incomplete formalization ($a+s=120$) runs cleanly yet admits conflicting target witnesses ($a=70$ vs.\ $a=100$). Holding the specification and Z3 \status{ambiguous} verdict fixed, retaining the revenue sentence calls for grounded repair ($15a+9s=1440 \Rightarrow a=60$), whereas omitting it calls for selective abstention. \textbf{(b)}~The same underlying reliability gap manifests across algebraic systems, discrete logic/scheduling CSPs, and prescriptive optimization (e.g., Mamo~\#2 returning silent wrong \status{optimal} \$71.07 under continuous \texttt{Real} relaxation vs.\ integer gold \$72.00).}
 \label{fig:motivation}
 \end{figure}
 
@@ -111,13 +111,13 @@ To evaluate both verification policies and real-world prevalence systematically,
 \begin{enumerate}
     \item \textbf{A unified target-determinacy verification and grounded repair framework (\method{}).} We formalize target determinacy across scalar algebraic specifications, discrete multiple-choice logic/scheduling CSPs (exposing \emph{dual discrete indeterminacy}), and prescriptive optimization (optimal-plan non-uniqueness and zero-LLM-cost implicit integrality sensitivity), paired with deterministic Stage~II acceptance gates and explicit abstention (Section~\ref{sec:method}; RQ1).
     \item \textbf{A Z3-certified multi-domain diagnostic benchmark suite (\bench{}).} We unify seven datasets across four quantitative tracks---including 360 MIRA-Math pairs, 300 author-reviewed DRAW-Paired algebra pairs (with a matched six-model, five-family DRAW-256 cohort), our newly Z3-certified \emph{AR-LSAT-Paired} benchmark (165 locked test pairs across 39 logic/scheduling games plus a disjoint 25-pair development split with anti-leakage span stripping; 9,240 locked evaluations across seven models), a seven-model, 1,477-run \emph{Mamo Complex\_LP} audit, an \emph{NL4Opt} geometric boundary audit, and human-verified \emph{MATH-500}/\emph{ALG514} natural-error cohorts---all archived with frozen SHA-256 hashes and an automated audit script (Section~\ref{sec:benchmark}; RQ2--RQ3).
-    \item \textbf{A dense cross-domain empirical audit across eight models and six families.} Evaluating OpenAI, NVIDIA, Google, DeepSeek, Zhipu, and Qwen models under one consistent metric protocol---with six models spanning five families completed across all multi-domain tracks (MIRA-120, DRAW-256, AR-LSAT-Paired, and Mamo) and all six families on MIRA-120, AR-LSAT-Paired, and Mamo---we quantify Stage~I vs.\ Stage~II mechanisms, demonstrate that Z3 outperforms LLM-as-verifier on all seven evaluated models by up to $+24.8$\,pp while consuming $1.34$--$2.96\times$ fewer tokens, show that a zero-LLM-cost Z3 check detects $100.0\%$ ($130/130$) of implicit-integrality errors across all 1,477 Mamo Complex\_LP runs at $85.3\%$ precision, and characterize four concrete failure modes and boundaries: \emph{coupled-algebra recall bottlenecks}, \emph{exact-substring conservatism} (replicated on both Qwen4 and Gemma~4), \emph{span-citation laundering}, and \emph{shifted-optimum LP deletions} (Sections~\ref{sec:results}--\ref{sec:analysis}; RQ1--RQ3).
+    \item \textbf{A dense cross-domain empirical audit across eight models and six families.} Evaluating OpenAI, NVIDIA, Google, DeepSeek, Zhipu, and Qwen models under one consistent metric protocol---with six models spanning five families completed across all multi-domain tracks (MIRA-120, DRAW-256, AR-LSAT-Paired, and Mamo) and all six families on MIRA-120, AR-LSAT-Paired, and Mamo---we quantify Stage~I vs.\ Stage~II mechanisms, demonstrate that Z3 outperforms LLM-as-verifier on all seven evaluated models by up to $+24.8$\,pp while consuming $1.34$--$2.96\times$ fewer tokens, show that a zero-LLM-cost Z3 check detects $100.0\%$ ($130/130$) of implicit-integrality errors across all 1,477 Mamo Complex\_LP runs at $85.3\%$ precision, and characterize four concrete failure modes and boundaries: \emph{coupled-algebra recall bottlenecks}, \emph{sub-clause span conservatism} (replicated on both Qwen4 and Gemma~4, where \method{} actually recovers more semantically valid repairs on five of six models), \emph{span-citation laundering}, and \emph{shifted-optimum LP deletions} (Sections~\ref{sec:results}--\ref{sec:analysis}; RQ1--RQ3).
 \end{enumerate}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.98\textwidth]{figure/pipeline-degro.png}
-\caption{Overview of \method{}'s two-stage target-determinacy diagnosis and grounded-repair pipeline. Stage~I checks satisfiability and target determinacy via Z3, producing \status{inconsistent}, \status{unknown}, \status{determinate}, or \status{ambiguous}. Ambiguous specifications enter Stage~II, where a grounded policy proposes a source-supported candidate constraint validated by deterministic acceptance gates.}
+\includegraphics[width=\textwidth]{figure/fig2_pipeline.pdf}
+\caption{Unified multi-domain architecture of \method{} and its trusted formal boundary (dashed frames). \textbf{Stage~I} compiles typed specifications via a restricted AST compiler and dispatches Z3 determinacy verification across algebraic two-copy queries, discrete CSP modal option sets, and optimization plans with zero-LLM-cost implicit-integrality checks. \textbf{Stage~II} routes \status{ambiguous} models to an untrusted LLM policy under a single-proposal budget and enforces the five-check deterministic acceptance gate (Eq.~\eqref{eq:accept}), falling back to explicit abstention on rejection.}
 \label{fig:workflow}
 \end{figure}
 
@@ -140,7 +140,32 @@ Our two-copy construction builds on self-composition and product programs from r
 \subsection{Grounded Repair, Abstention, and Autoformalization Failure Taxonomy}
 Classical model-based diagnosis, abductive inference, and formal model repair study how to revise specifications to restore a desired property~\cite{reiter1987diagnosis,dillig2013abduction,attie2008modelrepair}, with recent LLM extensions to declarative specifications~\cite{alhanahnah2024alloyrepair}. Because any guessed equality can trivially force determinacy, \method{} pairs formal gates with exact-span source provenance. Selective prediction studies risk--coverage tradeoffs~\cite{elyaniv2010foundations,geifman2017selective}, and semantic uncertainty estimates uncertainty in free-form generation~\cite{kuhn2023semantic}; MIRA-Math specifically evaluates requesting and integrating missing facts~\cite{albateh2026mira}, which we adapt into matched repair-or-abstain pairs.
 
-Autoformalization separates formal validity from natural-language faithfulness~\cite{wu2022autoformalization,azerbayev2023proofnet}. Positioning \method{} within the broader taxonomy of autoformalization failures clarifies its exact operational niche: prior work targets (i)~syntax and runtime execution errors~\cite{gao2023pal,nezhad2026symcode,pan2023logiclm}, (ii)~over-constrained or inconsistent translations diagnosed via unsatisfiable cores~\cite{sarkar2026cores,liffiton2008mus}, or (iii)~determinate-but-mistranslated formulations detected by behavioral perturbation or step auditing~\cite{lian2026reloop,cui2026symdiag}. \method{} targets the complementary fourth category: \emph{satisfiable target-ambiguous underformalization}, where an executable model omits a target-critical source constraint or implicit domain restriction.
+Autoformalization separates formal validity from natural-language faithfulness~\cite{wu2022autoformalization,azerbayev2023proofnet}. Positioning \method{} and \bench{} within the broader taxonomy of autoformalization failures clarifies their exact operational niche (Table~\ref{tab:related_comparison}): prior work targets (i)~syntax and runtime execution errors~\cite{gao2023pal,nezhad2026symcode,pan2023logiclm}, (ii)~over-constrained or inconsistent translations diagnosed via unsatisfiable cores~\cite{sarkar2026cores,liffiton2008mus}, or (iii)~determinate-but-mistranslated formulations detected by behavioral perturbation or step auditing~\cite{lian2026reloop,cui2026symdiag}. \method{} targets the complementary fourth category---\emph{satisfiable target-ambiguous underformalization}---and pairs it with grounded repair-or-abstain control and multi-domain benchmarking.
+
+\begin{table}[htbp]
+\centering
+\caption{Capability positioning of \method{} and \bench{} relative to prior executable reasoning, formal diagnosis, and analytical modeling benchmarks (`\checkmark' = supported, `Part.' = partial/single domain, `---' = not addressed).}
+\label{tab:related_comparison}
+\scriptsize
+\setlength{\tabcolsep}{1.2pt}
+\begin{tabularx}{\textwidth}{@{}Ycccccc@{}}
+\toprule
+\textbf{System / Benchmark} & \textbf{Under.} & \textbf{Det.} & \textbf{Grd.+Abst.} & \textbf{CSP} & \textbf{Opt./Int} & \textbf{Cross-Dom.}\\
+\midrule
+PAL / PoT~\cite{gao2023pal,chen2023pot} & --- & --- & --- & --- & --- & ---\\
+SatLM / Logic-LM~\cite{ye2023satlm,pan2023logiclm} & --- & --- & --- & \checkmark & --- & Part.\\
+SymCode~\cite{nezhad2026symcode} & --- & --- & --- & --- & --- & ---\\
+MUS / Core Repair~\cite{liffiton2008mus,sarkar2026cores} & --- & --- & --- & \checkmark & --- & Part.\\
+ReLoop~\cite{lian2026reloop} & Part. & --- & --- & --- & Part. & ---\\
+SymDiag~\cite{cui2026symdiag} & Part. & --- & --- & --- & --- & ---\\
+MIRA-Math~\cite{albateh2026mira} & \checkmark & --- & Part. & --- & --- & ---\\
+NL4Opt / Mamo~\cite{ramamonjison2023nl4opt,huang2024mamo} & --- & --- & --- & --- & Part. & ---\\
+\midrule
+\rowcolor{degrotableblue}
+\textbf{\method{} + \bench{}} & \textbf{\checkmark} & \textbf{\checkmark} & \textbf{\checkmark} & \textbf{\checkmark} & \textbf{\checkmark} & \textbf{\checkmark}\\
+\botrule
+\end{tabularx}
+\end{table}
 
 %%=============================================================%%
 %% Section 3: The DeGro Framework                              %%
@@ -299,8 +324,8 @@ ALG514~\cite{upadhyay2017derivations} & 514 (503) & --- & Natural omissions & 2-
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.62\textwidth]{figure/dataset_composition.pdf}
-\caption{Composition of the 660-pair controlled algebraic core of \bench{} (Track~I): 300 DRAW-Paired natural algebra word-problem pairs and six 60-pair MIRA-Math families---linear separation (LIN), rank-deficient systems (RANK), path sums (PATH), Chinese-remainder reconstruction (CRT), moment constraints (MOM), and geometry (GEO). Track~II adds 165 locked AR-LSAT-Paired discrete logic/scheduling test pairs.}
+\includegraphics[width=\textwidth]{figure/fig3_benchmark_suite.pdf}
+\caption{Overview of the multi-domain \bench{} suite. \textbf{(a)}~Four-track composition across seven datasets: Track~I algebraic pairs (MIRA-360 across six 60-pair families; DRAW-Paired 300/256), Track~II discrete logic/scheduling CSPs (AR-LSAT-Paired 165 test pairs---93 \status{multiple\_options} + 72 \status{no\_option\_indeterminate}---plus 25 DEV), Track~III prescriptive optimization (Mamo Complex\_LP 211$\times$7=1,477 runs; NL4Opt 388 LPs), and Track~IV natural formalization errors (MATH-500, ALG514). \textbf{(b)}~Log-scale structural complexity ladder in mean and maximum variables/constraints. \textbf{(c)}~Dense eight-model, six-family evaluation coverage and inference backends (OC: Ollama Cloud API; vLLM: self-hosted Modal H100/H200; API: Modal serverless).}
 \label{fig:dataset_composition}
 \end{figure}
 
@@ -349,7 +374,14 @@ where \emph{Recall} (RSR) in Eq.~\eqref{eq:accuracy} is the fraction of \status{
 \section{Unified Multi-Domain Benchmark Results}\label{sec:results}
 
 \subsection{Master Cross-Domain Performance Overview}
-Table~\ref{tab:master_leaderboard} consolidates headline performance across all four tracks of \bench{} and all eight models---with six models spanning five families evaluated across every track of Tracks~I--III and all six families covered across MIRA-120, AR-LSAT-Paired, and Mamo Complex\_LP. The dense matrix exposes a sharp, monotonic complexity gradient: while modern reasoning models saturate templated algebraic equations (MIRA-120: $90.8$--$100.0\%$, $99.6$--$100.0\%$ on frontier models), accuracy drops immediately on paraphrased natural algebra word problems (DRAW-256: $72.5$--$88.7\%$), multi-constraint discrete logic CSPs (AR-LSAT-Paired: $85.4$--$96.0\%$ under Z3 vs.\ $69.0$--$94.2\%$ under LLM-verifier), real prescriptive optimization models (Mamo Complex\_LP: $29.9$--$68.7\%$ exact optimal across 1,477 runs, with $31.8\%$ of executed \status{optimal} runs silently wrong), and open-ended competition math (MATH-500: $53.8\%$ on the $58.4\%$ solver-supported cohort). Across every paired track, \method{}'s gated controller consistently improves or matches grounded self-review while slashing unsupported additions and outperforming LLM-as-verifier on all seven evaluated models.
+Table~\ref{tab:master_leaderboard} and Figure~\ref{fig:cross_domain_arlsat} consolidate headline performance across all four tracks of \bench{} and all eight models---with six models spanning five families evaluated across every track of Tracks~I--III and all six families covered across MIRA-120, AR-LSAT-Paired, and Mamo Complex\_LP. The dense matrix reveals a steep cross-domain reliability gradient separating paired verification from end-to-end formalization (Figure~\ref{fig:cross_domain_arlsat}a): within paired verification, modern models saturate templated algebraic equations (MIRA-120: $90.8$--$100.0\%$, $99.6$--$100.0\%$ on frontier models) and maintain strong repair-or-abstain accuracy on explicit discrete logic rules once backed by Z3 (AR-LSAT-Paired: $85.4$--$96.0\%$ under Z3 vs.\ $69.0$--$94.2\%$ under LLM-verifier; Figure~\ref{fig:cross_domain_arlsat}b), but drop on paraphrased natural algebra word problems (DRAW-256: $72.5$--$88.7\%$ under strict gold-span scoring). Moving across the dashed regime boundary to end-to-end formalization without a candidate skeleton causes accuracy to plunge further on real prescriptive optimization models (Mamo Complex\_LP: $29.9$--$68.7\%$ exact optimal across 1,477 runs, with $31.8\%$ of executed \status{optimal} runs silently wrong) and open-ended competition math (MATH-500: $53.8\%$ on the $58.4\%$ solver-supported cohort). Across every paired track, \method{}'s gated controller consistently improves or matches grounded self-review while slashing unsupported additions and outperforming LLM-as-verifier on all seven evaluated models.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figure/fig4_cross_domain_arlsat.pdf}
+\caption{Headline cross-domain benchmark findings across seven models and all six families. \textbf{(a)}~Cross-domain reliability gradient across paired verification (left of dashed line: templated MIRA-120, explicit-rule AR-LSAT-165, paraphrased DRAW-256) and end-to-end formalization (right: Mamo Complex\_LP and MATH-500). \textbf{(b)}~On locked AR-LSAT-165 (9,240 evaluations), Z3-backed \method{} outperforms LLM-as-verifier on all seven models (five of seven Holm-7 significant: $^*p<.05$, $^{**}p<.01$, $^{***}p<.001$) while consuming $1.34$--$2.96\times$ fewer total tokens.}
+\label{fig:cross_domain_arlsat}
+\end{figure}
 
 \begin{table}[t]
 \centering
@@ -556,7 +588,14 @@ Qwen4 & Self-review & 91.9 & 97.6 & 84.8 & 10.9 & 84.8 & 0.0 & 6.64 & 45.7\\
 \end{table}
 
 \subsection{Track III: Prescriptive Optimization and Linear-Programming Boundary}\label{sec:prescriptive}
-Table~\ref{tab:mamo_implicit_audit} summarizes our \textbf{1,477-run} end-to-end formalization audit across all 211 problems in \emph{Mamo Complex\_LP}~\cite{huang2024mamo} spanning all seven models and six families via \texttt{Z3 Optimize}.
+Table~\ref{tab:mamo_implicit_audit} and Figure~\ref{fig:mamo_mech}a summarize our \textbf{1,477-run} end-to-end formalization audit across all 211 problems in \emph{Mamo Complex\_LP}~\cite{huang2024mamo} spanning all seven models and six families via \texttt{Z3 Optimize}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figure/fig5_mamo_and_mechanisms.pdf}
+\caption{Prescriptive-optimization failure decomposition and Stage~I vs.\ Stage~II mechanisms. \textbf{(a)}~Outcome share across all 1,477 Mamo Complex\_LP runs (7 models / 6 families): silent \status{optimal}-but-wrong outputs account for $31.8\%$ of optimal executions, with $36.6\%$ ($8.8\%$ of all problems) fixed purely by enforcing implicit \texttt{Int} domains and detected at $100.0\%$ recall by our zero-LLM-cost flag. \textbf{(b)}~Mechanistic progression on DRAW-256 across all six models from Grounded SR to \method{} (raw, Stage~I verdict) to \method{} (gated, Stage~II Eq.~\eqref{eq:accept} enforcement).}
+\label{fig:mamo_mech}
+\end{figure}
 
 \begin{table}[t]
 \centering
@@ -641,7 +680,7 @@ Nemotron Nano 30B & 89.6\% & \textbf{89.7\%} & 80.7\% & 83.5\% & 24\\
 On two-variable MIRA-360 equations (Table~\ref{tab:llm_verifier}), LLM verification already trails \method{}~(gated) on all three models---dropping by $-4.6$\,pp on GPT-OSS~20B (18 JSON parse errors), $-9.0$\,pp on Nemotron Nano~30B (24 parse errors), and $-1.8$\,pp on GPT-OSS~120B ($97.1\%$ vs.\ $98.9\%$ once Eq.~\eqref{eq:accept} blocks 20 redundant/invalid additions). Once specifications scale to 10--50 variables and 9--50 coupled constraints on AR-LSAT-Paired (Table~\ref{tab:ar_lsat_leaderboard}), LLM-as-verifier fails systematically in Stage~I across all six families: Gemma~4~31B misclassifies 126 truly ambiguous CSPs as \status{unique} and 38 as \status{unknown} ($50.3\%$ Stage~I collapse, $-24.8$\,pp accuracy loss, Holm-7 $p=5.66\times 10^{-15}$); GLM~5.3~Flash logs 31 false \status{unique} and 10 false \status{inconsistent} calls ($-21.7$\,pp); GPT-OSS~20B logs 35 \status{unknown}, 13 false \status{unique}, and 6 false \status{inconsistent} calls ($-10.8$\,pp); Nemotron Nano logs 39 \status{unknown} and 4 false \status{unique} calls ($-8.0$\,pp); and even DeepSeek~V4.1~Flash makes 11 false \status{inconsistent} calls. Across all seven models, LLM-as-verifier incurs \textbf{$1.34$--$2.96\times$ higher total token consumption} (and $2.4$--$3.0\times$ higher sequential API latency / $2.0$--$2.9\times$ higher API cost; on Gemma~4~31B its lower amortized vLLM wall time reflects prematurely aborting half of all cases in Stage~I). Z3 thus dominates neural self-verification in both accuracy and efficiency as constraint complexity grows.
 
 \subsection{Mechanistic Decomposition: Stage I Verdict, Stage II Gate, and Witness Ablation}\label{sec:mech_ablation}
-Separating prompt-level (\emph{raw}) from controller-level (\emph{gated}) accuracy across Tables~\ref{tab:mira120_six}, \ref{tab:draw256_five}, and \ref{tab:ar_lsat_leaderboard} isolates two distinct mechanisms behind \method{}'s gains over grounded self-review:
+Separating prompt-level (\emph{raw}) from controller-level (\emph{gated}) accuracy across Tables~\ref{tab:mira120_six}, \ref{tab:draw256_five}, and \ref{tab:ar_lsat_leaderboard} (visualized for DRAW-256 in Figure~\ref{fig:mamo_mech}b) isolates two distinct mechanisms behind \method{}'s gains over grounded self-review:
 \begin{itemize}
     \item \textbf{Stage~I verdict guidance:} Supplying the typed \status{ambiguous} verdict suppresses ungrounded speculation and eliminates wasted self-doubt loops---driving pure Stage~I gains on DeepSeek~V4.1~Flash MIRA-120 ($94.1\%\to 100.0\%$, 14/0, Holm-8 $p=.000855$, with $0$ gate rejections and $-36\%$ lower latency) and recovering $+10$\,pp omission recall on Nemotron~Super ($86.3\%\to 90.8\%$ raw, $92.1\%$ gated, $p=.016$).
     \item \textbf{Stage~II deterministic gate enforcement:} On models that still emit redundant or non-compilable expressions (e.g., \code{e01 \% 1 == 0}, \code{int(a)}) on underspecified inputs, Eq.~\eqref{eq:accept} acts as an oracle-free safety net---lifting GLM~5.3~Flash ($95.4\%\to 100.0\%$, 11/0, Holm-8 $p=.00586$), Gemma~4~31B ($97.5\%\to 100.0\%$, 5/0 on MIRA-120; blocking 11 additions on DRAW-256 to reach $84.2\%$, Holm-6 $p=.0355$), and GPT-OSS~120B ($93.8\%\to 98.8\%$, 28/1, Holm-8 $p=8.9\times 10^{-7}$), while blocking $9.3$--$12.0\%$ of unsupported AR-LSAT additions across GPT-OSS~20B/120B, Nemotron Nano, and Gemma~4~31B (and $1.2$--$3.1\%$ on DeepSeek/GLM).
@@ -698,23 +737,71 @@ Algebra (DRAW-Paired)    & 73.3  & \textbf{79.2} & 69.0 & \textbf{77.8} & 60.7 &
 
 \begin{enumerate}
     \item \textbf{Over-insertion vs.\ coupled-algebra recall bottlenecks (Track~I):} On \emph{Linear separation} and \emph{Moment constraints}, GSR suffers specificity collapse ($63.3\%$ and $76.7\%$ on 20B; $70.0\%$ and $58.3\%$ on 120B) because verbose phrasing invites unstated equations; \method{} restores specificity to $81.7$--$100.0\%$ ($+9.2$ to $+20.8$\,pp accuracy). Conversely, on \emph{Rank-deficient systems}, specificity is already $95$--$100\%$ across all models and errors stem purely from low recall on coupled multi-variable relations ($28.3\%$ on Nano; $88.3\%\to 75.0\%$ on 20B). Scaling model capacity ($120\text{B}: 90.0\%\to 95.0\%$) or prompting explicit algebraic source-coverage comparison (Appendix~\ref{app:extended}, Table~\ref{tab:refinement}, boosting Nano recall from $52.0\%$ to $90.0\%$ and accuracy from $75.5\%$ to $95.0\%$) directly mitigates this regime.
-    \item \textbf{Exact-substring conservatism on paraphrased text (DRAW-256):} Replicated independently across two model families in Table~\ref{tab:draw256_five}---Qwen4~35B-A3B ($83.2\%$ recall under determinacy-guided vs.\ $76.2\%$ GSR and $78.9\%$ \method{}) and Gemma~4~31B ($78.1\%$ recall under determinacy-guided vs.\ $71.1\%$ GSR/\method{}, $84.8\%$ vs.\ $84.2\%$ gated)---requiring a verbatim contiguous \texttt{source\_span} depresses omission recall on paraphrased multi-clause word problems. While the Z3 verdict still improves grounded accuracy on both models, relaxing contiguous-substring checks to entailment-verified spans is a direct mitigation for natural text.
-    \item \textbf{Span-citation laundering under verdict pressure (AR-LSAT-Paired):} Inspecting all seven underspecified losses of Qwen4~35B-A3B under \method{}~(Z3) reveals that six occur on \status{no\_option\_indeterminate} cases where the ambiguity verdict nudges the model to fabricate a non-redundant rule while attaching a verbatim introductory setup sentence as \texttt{source\_span}. Because substring provenance checks text presence rather than semantic entailment, the fabricated rule passes both provenance and uniqueness gates---motivating lightweight entailment verification alongside exact-span provenance.
-    \item \textbf{Implicit domain omissions and shifted LP vertices (Track~III):} In prescriptive optimization, silent \status{optimal}-but-wrong solutions stem predominantly from omitted implicit \texttt{Int} domains ($36.6\%$ of errors across 1,477 Mamo Complex\_LP runs and seven models, caught at $100.0\%$ recall [$130/130$] by $\mathrm{UsesReal}(F)\land z^*\notin\mathbb{Z}$), whereas deleting explicit inequalities from bounded LPs shifts the optimal vertex $89.7\%$ of the time on NL4Opt, defining an inherent geometric boundary of pure determinacy checks.
+    \item \textbf{Sub-clause span-granularity conservatism on paraphrased text (DRAW-256):} In Table~\ref{tab:draw256_five}, ungrounded determinacy-guided repair edges out gated \method{} on two strong models---Qwen4~35B-A3B ($90.8\%$ vs.\ $88.7\%$) and Gemma~4~31B ($84.8\%$ vs.\ $84.2\%$). Auditing the underlying score components across all six models reveals a striking methodological artifact rather than a reasoning deficit: when scored on joint \emph{functional equivalence, semantic equivalence, and verbatim source presence} without penalizing concise valid sub-clauses, \method{} actually achieves \emph{higher} omission recall than determinacy-guided repair on \textbf{five of six models}---Gemma~4~31B ($87.1\%$ vs.\ $86.7\%$), Qwen4~35B-A3B ($87.9\%$ vs.\ $87.5\%$), GPT-OSS~20B ($80.5\%$ vs.\ $60.5\%$), GPT-OSS~120B ($80.5\%$ vs.\ $78.5\%$), and Nemotron Nano ($63.7\%$ vs.\ $42.6\%$). Between $23$ and $43$ semantically and functionally correct \method{} repairs per model cited a concise verbatim sub-clause (e.g., ``\emph{Walt made an extra 9000 last year}'') that failed the benchmark's strict gold-span overlap threshold against the longer gold clause (Table~\ref{tab:case_studies}). Relaxing contiguous gold-span length checks to entailment-verified provenance directly resolves this conservatism.
+    \item \textbf{Span-citation laundering under verdict pressure (AR-LSAT-Paired):} Inspecting all seven underspecified losses of Qwen4~35B-A3B under \method{}~(Z3) reveals that six occur on \status{no\_option\_indeterminate} cases where the ambiguity verdict nudges the model to fabricate a non-redundant rule while attaching a verbatim introductory setup sentence as \texttt{source\_span} (e.g., citing ``\emph{A loading dock consists of exactly six bays...}'' to justify a deleted uniqueness rule \code{Distinct(...)}; Table~\ref{tab:case_studies}). Because substring provenance checks text presence rather than semantic entailment, the fabricated rule passes both provenance and uniqueness gates---motivating lightweight entailment verification alongside exact-span provenance.
+    \item \textbf{Implicit domain omissions and shifted LP vertices (Track~III):} In prescriptive optimization, silent \status{optimal}-but-wrong solutions stem predominantly from omitted implicit \texttt{Int} domains ($36.6\%$ of errors across 1,477 Mamo Complex\_LP runs and seven models, caught at $100.0\%$ recall [$130/130$] by $\mathrm{UsesReal}(F)\land z^*\notin\mathbb{Z}$; e.g., Mamo~\#2 in Table~\ref{tab:case_studies}), whereas deleting explicit inequalities from bounded LPs shifts the optimal vertex $89.7\%$ of the time on NL4Opt, defining an inherent geometric boundary of pure determinacy checks.
 \end{enumerate}
 
+\begin{table}[t]
+\centering
+\caption{Qualitative case studies of the four cross-domain failure modes and formal boundaries, drawn verbatim from frozen \bench{} evaluation logs.}
+\label{tab:case_studies}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{1.95cm}YY@{}}
+\toprule
+\textbf{Regime (Track)} & \textbf{Instance / Model} & \textbf{Observed Failure or Artifact} & \textbf{Formal Diagnosis \& Mitigation}\\
+\midrule
+Sub-clause conservatism (I) & \code{draw-paired/} \code{149172/2/x} (Gemma~4) & Proposes exact repair \code{x + y == 9000} citing verbatim ``\emph{Walt made an extra 9000 last year}''; passes Eq.~\eqref{eq:accept} but fails strict gold-span overlap (omitting ``\emph{from a part time job}''). & Semantically \& functionally valid ($87.1\%$ vs.\ $71.1\%$ strict recall). Replace overlap heuristic with entailment provenance.\\
+Span-citation laundering (II) & \code{200312\_1-} \code{G\_2\_7/S1} (Qwen4, \status{underspec.}) & Under \status{no\_option\_indet.}, fabricates omitted \code{Distinct(fuel,...,textiles)} while citing verbatim setup ``\emph{A loading dock consists of exactly six bays...}''. & Passes lexical substring \& uniqueness gates despite non-entailment. Add lightweight premise-to-constraint NLI check.\\
+Implicit \texttt{Int} omission (III) & Mamo \#2 (DeepSeek / Gemma~4) & Diet LP (``\emph{four food items... minimal cost}'') encoded as \texttt{Real}; Z3 returns clean \status{optimal} $\$71.07$ (wrong vs.\ gold $\$72.00$). & Zero-LLM-cost flag $\mathrm{UsesReal}(F)\land z^*\notin\mathbb{Z}$ fires immediately; enforcing \texttt{Int} recovers exact $\$72.00$.\\
+Shifted LP vertex (III) & NL4Opt LP deletion (182/203) & Deleting one explicit resource bound keeps the feasible polytope bounded and \status{optimal} at a different unique corner point. & Pure determinacy cannot flag shifted bounded optima; pair with source-to-constraint coverage verification.\\
+\botrule
+\end{tabularx}
+\end{table}
+
 \subsection{Solver Inconclusiveness, Runtime Overhead, and Cost Efficiency}\label{sec:runtime}
-Across the entire \bench{} suite, Z3 inconclusiveness (\status{unknown} or timeout) is consistently rare: \textbf{$0/2{,}880$ ($0.0\%$)} on MIRA-360 initial checks, \textbf{$0/9{,}240$ ($0.0\%$)} across all seven models on AR-LSAT-Paired locked test runs, \textbf{$13/1{,}477$ ($0.88\%$: 2 GPT-OSS~20B, 0 GPT-OSS~120B, 2 Nemotron Nano, 1 Gemma~4, 5 DeepSeek, 1 GLM, 2 Qwen4)} on Mamo Complex\_LP optimization runs, and \textbf{$9/500$ ($1.80\%$)} on open-ended MATH-500. Wall-clock Z3 overhead averages only \textbf{$3.5$--$15.1$\,ms} on algebraic specs (MIRA-120, DRAW-256), \textbf{$20.1$--$42.1$\,ms} on multi-constraint discrete CSPs (AR-LSAT-Paired), and \textbf{$41.9$--$240.9$\,ms} on prescriptive LP/MIP models (Mamo Complex\_LP)---always \textbf{$<1.6\%$ of sequential LLM API latency} ($1.0$--$38.8$\,s). Strikingly, providing the typed Z3 verdict frequently \emph{reduces} total end-to-end sequential LLM latency relative to grounded self-review ($3.58$\,s vs.\ $5.59$\,s on DeepSeek MIRA-120, $-36\%$; $0.94$\,s vs.\ $1.14$\,s on GLM DRAW-256, $-18\%$; and lower on all three Ollama Cloud models on DRAW-256) by short-circuiting redundant self-checking chains.
+Across the entire \bench{} suite, Z3 inconclusiveness (\status{unknown} or timeout) is consistently rare: \textbf{$0/2{,}880$ ($0.0\%$)} on MIRA-360 initial checks, \textbf{$0/9{,}240$ ($0.0\%$)} across all seven models on AR-LSAT-Paired locked test runs, \textbf{$13/1{,}477$ ($0.88\%$)} on Mamo Complex\_LP optimization runs (2 GPT-OSS~20B, 0 GPT-OSS~120B, 2 Nemotron Nano, 1 Gemma~4, 5 DeepSeek, 1 GLM, 2 Qwen4), and \textbf{$9/500$ ($1.80\%$)} on open-ended MATH-500. Wall-clock Z3 overhead averages only \textbf{$3.5$--$15.1$\,ms} on algebraic specs (MIRA-120, DRAW-256), \textbf{$20.1$--$42.1$\,ms} on multi-constraint discrete CSPs (AR-LSAT-Paired), and \textbf{$41.9$--$240.9$\,ms} on prescriptive LP/MIP models (Mamo Complex\_LP)---always \textbf{$<1.6\%$ of sequential LLM API latency} ($1.0$--$38.8$\,s). Strikingly, providing the typed Z3 verdict frequently \emph{reduces} total end-to-end sequential LLM latency relative to grounded self-review ($3.58$\,s vs.\ $5.59$\,s on DeepSeek MIRA-120, $-36\%$; $0.94$\,s vs.\ $1.14$\,s on GLM DRAW-256, $-18\%$; and lower on all three Ollama Cloud models on DRAW-256) by short-circuiting redundant self-checking chains.
 
 %%=============================================================%%
-%% Section 7: Discussion and Limitations                       %%
+%% Section 7: Threats to Validity and Deployment Guidelines    %%
 %%=============================================================%%
 
-\section{Discussion and Limitations}\label{sec:discussion}
+\section{Threats to Validity and Practitioner Guidelines}\label{sec:discussion}
 
-Synthesizing all four tracks of \bench{} clarifies where target-determinacy verification delivers immediate operational value and where fundamental boundaries remain. First, as a low-overhead symbolic guardrail ($3.5$--$241$\,ms, $\leq 1.8\%$ inconclusiveness), \method{} reliably prevents unsupported completions, often lowers end-to-end LLM latency, and dominates LLM-as-verifier in accuracy and token efficiency across all seven models once constraint graphs grow beyond two variables. Second, real-world executable reasoning errors extend well beyond explicit equation omissions to \emph{implicit domain underspecification} (missing \texttt{Int} causing $36.6\%$ of \status{optimal}-but-wrong runs across 1,477 Mamo evaluations) and \emph{universal logic indeterminacy}.
+Synthesizing all four tracks of \bench{} clarifies both the methodological bounds of our empirical audit and how data-science practitioners can deploy target-determinacy verification immediately in analytical pipelines.
 
-Four limitations bound current deployment. First, determinacy certificates are representation-relative: mistranslated equations or shifted-optimum deletions in bounded LPs ($89.7\%$ of NL4Opt deletions) remain unique yet wrong. Second, exact-span provenance checks lexical presence rather than semantic entailment, producing two opposite edge cases: \emph{exact-substring conservatism} on paraphrased algebra (replicated on both Qwen4 and Gemma~4 on DRAW-256) and \emph{span-citation laundering} under verdict pressure on discrete CSPs (Qwen4 on AR-LSAT-Paired). Third, end-to-end automatic repair on open-ended competition math lags far behind ambiguity detection ($4.2\%$ repair vs.\ $87.5\%$ recall on MATH-500), and typed solver coverage ($58.4\%$ on MATH-500) excludes calculus, transcendental, and diagram-heavy problems. Fourth, although six of our eight models (five families) now span all three multi-domain tracks densely (with all six families on MIRA-120, AR-LSAT-Paired, and Mamo), inference spans three execution backends (Ollama Cloud API, self-hosted batched Modal vLLM, and Modal serverless API), with DeepSeek~V4.1~Flash omitted from DRAW-256 due to proxy quota limits and Track~IV natural-error auditing conducted on GPT-OSS~20B. Future work should pair target determinacy with semantic entailment checkers, iterative multi-constraint repair, and interactive user clarification when source or domain underspecification is detected.
+\subsection{Threats to Validity}\label{sec:threats}
+Following empirical benchmarking guidelines, we organize limitations into four validity dimensions:
+\begin{itemize}
+    \item \textbf{Construct validity (representation-relative certificates and lexical provenance):} Z3 determinacy certificates apply strictly to the encoded specification $F$, so determinate-but-mistranslated equations or shifted-optimum deletions in bounded LPs ($89.7\%$ of NL4Opt deletions) pass unchecked. Likewise, exact-span provenance audits lexical presence rather than semantic entailment, giving rise to both \emph{sub-clause span conservatism} (DRAW-256) and \emph{span-citation laundering} under verdict pressure (AR-LSAT-Paired).
+    \item \textbf{Internal validity (multi-backend execution and post-hoc splits):} While every within-model policy comparison holds weights, prompt, decoding settings, and backend strictly fixed, cross-model execution spans three backends (Ollama Cloud API at $T=1.0$, self-hosted batched Modal vLLM at $T=0.0$, and Modal serverless API at $T=0.0$), so raw wall-clock latencies across backends are not directly comparable (marked $^{\ddagger}$ in tables; hardware-independent token ratios are audited instead). In addition, MIRA-360 incorporates Geometry60 post-hoc and DRAW-Paired reflects post-hoc author re-review (fully separated from the frozen locked MIRA-120 and AR-LSAT-165 test splits), and Track~IV annotations used two-person verification rather than blinded double annotation (a blinded 150-item audit kit is released to enable independent $\kappa$ estimation).
+    \item \textbf{External validity (solver coverage and single-omission scope):} Typed solver coverage reaches $97.9\%$ on ALG514 but drops to $58.4\%$ on MATH-500, excluding calculus, transcendental, and diagram-heavy problems; end-to-end automatic repair on open-ended math also lags detection ($4.2\%$ vs.\ $87.5\%$ recall). Moreover, paired benchmarks delete one standalone constraint at a time, DeepSeek~V4.1~Flash was excluded from DRAW-256 due to proxy quota exhaustion, and Track~IV auditing used GPT-OSS~20B. Extending \method{} to multi-constraint iterative repair, nonlinear solvers, and non-English domains remains future work.
+    \item \textbf{Statistical conclusion validity:} All pairwise policy comparisons report exact paired McNemar tests with Holm family-wise error correction across models and 10,000-resample pair-cluster bootstrap 95\% confidence intervals. Where individual models show small or non-significant differences (e.g., Qwen4 on saturated MIRA-120 or span-laundering cases on AR-LSAT-165), we report exact counts and discordances rather than pooling away negative edge cases.
+\end{itemize}
+
+\subsection{Actionable Guidelines for Analytical AI Pipelines}\label{sec:guidelines}
+Table~\ref{tab:guidelines} translates our multi-domain benchmark findings into concrete deployment recommendations for practitioners building solver-backed LLM systems. Across all tested domains, Stage~I Z3 verification adds negligible latency ($3.5$--$241$\,ms, $\leq 1.8\%$ unknowns) and should replace LLM self-verification whenever specifications exceed two variables. When Stage~II detects an omission, enforcing the full oracle-free deterministic gate (Eq.~\eqref{eq:accept}) prevents unsupported additions while preserving recall; in prescriptive LP/MIP deployments, pairing \texttt{Z3 Optimize} with the zero-LLM-cost fractional-optimum check ($\mathrm{UsesReal}(F)\land z^*\notin\mathbb{Z}$) and $\Phi_{\mathrm{opt}}$ plan-uniqueness check surfaces hidden integer-domain bugs and alternative optimal actions before decisions reach stakeholders.
+
+\begin{table}[t]
+\centering
+\caption{Practitioner deployment guide derived from \bench{} across analytical reasoning domains.}
+\label{tab:guidelines}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.85cm}>{\raggedright\arraybackslash}p{2.35cm}rrY@{}}
+\toprule
+\textbf{Domain} & \textbf{Primary Silent Risk} & \textbf{Z3} & \textbf{Unk.} & \textbf{Recommended Guardrail \& Routing}\\
+\midrule
+Algebraic / KPI formulas & Missing relation or fabricated assumption & 4--15\,ms & 0.0\% & Deploy Stage~I two-copy $\Phi$ + Stage~II Eq.~\eqref{eq:accept} gate ($100\%$ spec.\ on MIRA-120); add NLI span check for paraphrased text.\\
+Logic \& scheduling CSPs & Dual indeterminacy (esp.\ \status{no\_option}) & 20--42\,ms & 0.0\% & Replace LLM-as-verifier with Z3 modal check ($+1.6$ to $+24.8$\,pp, $1.3$--$3.0\times$ fewer tokens); enforce Stage~II gate + entailment audit.\\
+Prescriptive LP / MIP & Implicit \texttt{Int} omission; non-unique plans & 42--241\,ms & 0.9\% & Always run zero-cost $\mathrm{UsesReal}\land z^*\notin\mathbb{Z}$ flag ($100\%$ \texttt{Int} recall, $85.3\%$ prec.) + $\Phi_{\mathrm{opt}}$; pair with source-coverage check for bounded LP inequalities.\\
+Open-ended math / NL & Unsupported syntax; low auto-repair & $<$250\,ms & 1.8\% & Use Stage~I as a high-recall ($87.5\%$) diagnostic trigger to escalate to human clarification or fallback solvers rather than blind auto-repair.\\
+\botrule
+\end{tabularx}
+\end{table}
 
 %%=============================================================%%
 %% Section 8: Conclusion                                       %%
@@ -755,7 +842,7 @@ The authors thank the maintainers of Z3, MIRA-Math, DRAW-1K, ALG514, MATH-500, A
 %%=============================================================%%
 
 \begin{appendices}
-\renewcommand{\theHtable}{App.\arabic{table}}
+\renewcommand{\theHtable}{App.\thesection.\arabic{table}}
 
 \section{Formal Details and Trusted Boundary}\label{app:formal}
 
