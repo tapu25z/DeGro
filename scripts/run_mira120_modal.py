@@ -114,9 +114,11 @@ def run_one(api_key: str, m: dict[str, Any], row: dict[str, Any], method: str, b
 def exact_binomial_two_sided(k: int, n: int) -> float:
     if n == 0:
         return 1.0
-    probs = [math.comb(n, i) * (0.5**n) for i in range(n + 1)]
-    obs = probs[k]
-    return min(1.0, sum(p for p in probs if p <= obs + 1e-15))
+    m = min(k, n - k)
+    if 2 * m == n:
+        return 1.0
+    tail = sum(math.comb(n, i) for i in range(m + 1))
+    return min(1.0, 2.0 * tail / (2**n))
 
 
 def mcnemar_degro_vs_gsr(rows: list[dict[str, Any]], use_gate: bool = False) -> dict[str, Any]:

@@ -466,13 +466,13 @@ def make_fig3() -> None:
     # --- Panel (a): Four-Track Suite Composition (spanning both rows on left) ---
     ax_a = fig.add_subplot(gs[:, 0])
     labels = [
-        "MIRA-360\n(Track I · 6 fam.)",
-        "DRAW-Paired\n(Track I · NL Alg.)",
-        "AR-LSAT-Paired\n(Track II · CSP)",
-        "Mamo Complex_LP\n(Track III · Opt.)",
-        "NL4Opt\n(Track III · LP Bnd.)",
-        "MATH-500\n(Track IV · Nat.)",
-        "ALG514\n(Track IV · Nat.)",
+        "MIRA-360\n(Core I · 6 fam.)",
+        "DRAW-Paired\n(Core I · NL Alg.)",
+        "AR-LSAT-Paired\n(Core II · CSP)",
+        "Mamo Complex_LP\n(Audit III · Opt.)",
+        "NL4Opt\n(Audit III · LP)",
+        "MATH-500\n(Audit IV · Nat.)",
+        "ALG514\n(Audit IV · Nat.)",
     ][::-1]
     y = np.arange(len(labels))
     bar_h = 0.62
@@ -528,8 +528,8 @@ def make_fig3() -> None:
     ax_a.set_yticks(y)
     ax_a.set_yticklabels(labels, fontsize=7.2)
     ax_a.set_xlim(0, 795)
-    ax_a.set_xlabel("Pairs (Tracks I–II) or Source Problems (Tracks III–IV)", fontsize=7.6)
-    ax_a.set_title("(a) Four-Track DeGroBench Suite Composition", loc="left", fontsize=8.6, fontweight="bold", color=NAVY, pad=6)
+    ax_a.set_xlabel("Pairs (Core I–II) or Source Problems (Audits III–IV)", fontsize=7.6)
+    ax_a.set_title("(a) DeGroBench: Core Paired & Audit Tracks", loc="left", fontsize=8.6, fontweight="bold", color=NAVY, pad=6)
     ax_a.grid(axis="x", color=GRID, lw=0.6, zorder=0)
     ax_a.set_axisbelow(True)
     ax_a.spines["top"].set_visible(False)
@@ -610,29 +610,28 @@ def make_fig3() -> None:
 
 
 # =============================================================================
-# FIGURE 4: Cross-Domain Complexity Gradient & AR-LSAT Z3 vs. LLM-Verifier
+# FIGURE 4: Cross-Domain Benchmarks (Separated Axes) & AR-LSAT Strict-330
 # =============================================================================
 def make_fig4() -> None:
     mira120_ds = load_ds_map(["data/paired/mira_confirmatory_remaining_120.jsonl"])
     draw256_ds = load_ds_map(["data/paired/draw_paired/draw_paired.jsonl"])
 
-    # Compute exact metrics directly from frozen JSONLs
     m120_paths = {
-        "GPT-OSS 20B": ("results/gpt-oss_20b_mira_confirmatory_remaining_120_complete.jsonl", False),
-        "GPT-OSS 120B": ("results/gpt_oss_120b_mira_confirmatory_remaining_120_complete.jsonl", False),
-        "Nemotron Nano": ("results/nemotron_3_nano_30b_mira_confirmatory_remaining_120_complete.jsonl", False),
-        "Gemma 4 31B": ("results/gemma4_31b_mira_confirmatory_remaining_120_complete.jsonl", False),
-        "DeepSeek V4.1": ("results/jdsa_auto/mira120/mira120_deepseek-v4.1-flash-1214.jsonl", True),
-        "GLM 5.3 Flash": ("results/jdsa_auto/mira120/mira120_glm-5.3-flash.jsonl", True),
-        "Qwen4 35B-A3B": ("results/jdsa_auto/mira120/mira120_qwen4-35b-a3b.jsonl", True),
+        "GPT-OSS 20B": "results/gpt-oss_20b_mira_confirmatory_remaining_120_complete.jsonl",
+        "GPT-OSS 120B": "results/gpt_oss_120b_mira_confirmatory_remaining_120_complete.jsonl",
+        "Nemotron Nano": "results/nemotron_3_nano_30b_mira_confirmatory_remaining_120_complete.jsonl",
+        "Gemma 4 31B": "results/gemma4_31b_mira_confirmatory_remaining_120_complete.jsonl",
+        "DeepSeek V4.1": "results/jdsa_auto/mira120/mira120_deepseek-v4.1-flash-1214.jsonl",
+        "GLM 5.3 Flash": "results/jdsa_auto/mira120/mira120_glm-5.3-flash.jsonl",
+        "Qwen4 35B-A3B": "results/jdsa_auto/mira120/mira120_qwen4-35b-a3b.jsonl",
     }
     d256_paths = {
-        "GPT-OSS 20B": ("results/gpt_oss_20b_draw_paired300_complete.jsonl", False),
-        "GPT-OSS 120B": ("results/gpt_oss_120b_draw_paired300_complete.jsonl", False),
-        "Nemotron Nano": ("results/nemotron_3_nano_30b_draw_paired300_complete.jsonl", False),
-        "Gemma 4 31B": ("results/jdsa_auto/draw300/mira120_gemma4-31b.jsonl", True),
-        "GLM 5.3 Flash": ("results/jdsa_auto/draw300/mira120_glm-5.3-flash.jsonl", True),
-        "Qwen4 35B-A3B": ("results/jdsa_auto/draw300/mira120_qwen4-35b-a3b.jsonl", True),
+        "GPT-OSS 20B": "results/gpt_oss_20b_draw_paired300_complete.jsonl",
+        "GPT-OSS 120B": "results/gpt_oss_120b_draw_paired300_complete.jsonl",
+        "Nemotron Nano": "results/nemotron_3_nano_30b_draw_paired300_complete.jsonl",
+        "Gemma 4 31B": "results/jdsa_auto/draw300/mira120_gemma4-31b.jsonl",
+        "GLM 5.3 Flash": "results/jdsa_auto/draw300/mira120_glm-5.3-flash.jsonl",
+        "Qwen4 35B-A3B": "results/jdsa_auto/draw300/mira120_qwen4-35b-a3b.jsonl",
     }
     ar_paths = {
         "GPT-OSS 20B": "results/jdsa_auto/scale/ar_lsat_gpt-oss-20b.jsonl",
@@ -657,117 +656,167 @@ def make_fig4() -> None:
     m120_acc, d256_acc, ar_stats, mamo_acc = {}, {}, {}, {}
     p_llm_raw = []
 
+    def ar_row_correct(r: dict[str, Any], force_gate: bool = False) -> bool:
+        if r.get("status") != "ok":
+            return False
+        sc = r["score"]
+        if not force_gate:
+            return bool(sc["correct"])
+        raw_dec = sc.get("raw_decision") or (r.get("raw_output") or {}).get("decision")
+        if raw_dec == "ABSTAIN":
+            return r["label"] == "UNDERSPECIFIED"
+        if not bool((r.get("z3_gate") or {}).get("accepted")):
+            return r["label"] == "UNDERSPECIFIED"
+        return (r["label"] == "OMISSION") and bool(sc["correct_repair"])
+
     for name in order:
-        p, hg = m120_paths[name]
-        s = eval_paired_file(p, mira120_ds if not hg else None, has_stored_gate=hg)
+        s = eval_paired_file(m120_paths[name], mira120_ds)
         m120_acc[name] = s["nonunique_grounding"]["gated_acc"]
         if name in d256_paths:
-            dp, dhg = d256_paths[name]
-            ds = eval_paired_file(dp, draw256_ds if not dhg else None, has_stored_gate=dhg)
+            ds = eval_paired_file(d256_paths[name], draw256_ds)
             d256_acc[name] = ds["nonunique_grounding"]["gated_acc"]
-        # AR-LSAT
+        # AR-LSAT Strict-330
         rows = load_jsonl(ar_paths[name])
         by_m: dict[str, list[dict[str, Any]]] = defaultdict(list)
         for r in rows:
             by_m[r["method"]].append(r)
-        def acc_m(m: str) -> float:
-            ok = [r for r in by_m[m] if r.get("status") == "ok"]
-            return sum(r["score"]["correct"] for r in ok) / max(1, len(ok)) * 100
+
+        def strict_acc(m: str, force_gate: bool = False) -> float:
+            return sum(ar_row_correct(r, force_gate) for r in by_m[m]) / 330.0 * 100.0
+
         def tok_m(m: str) -> int:
             return sum(r.get("prompt_tokens", 0) + r.get("completion_tokens", 0) for r in by_m[m])
-        lk = {(r["pair_id"], r["label"], r["method"]): bool(r["score"]["correct"]) for r in rows if r.get("status") == "ok"}
-        keys = sorted({(pid, lab) for pid, lab, m in lk if (pid, lab, "degro_z3") in lk and (pid, lab, "llm_degro") in lk})
-        w = sum(lk[(pid, lab, "degro_z3")] and not lk[(pid, lab, "llm_degro")] for pid, lab in keys)
-        l = sum(lk[(pid, lab, "llm_degro")] and not lk[(pid, lab, "degro_z3")] for pid, lab in keys)
-        pval = exact_binomial_two_sided(min(w, l), w + l)
-        p_llm_raw.append(pval)
+
+        lk_st = {
+            (r["pair_id"], r["label"], r["method"]): ar_row_correct(r, False)
+            for r in rows
+            if r["method"] in ("degro_z3", "llm_degro")
+        }
+        keys = sorted({(pid, lab) for pid, lab, _ in lk_st})
+        w = sum(lk_st[(pid, lab, "degro_z3")] and not lk_st[(pid, lab, "llm_degro")] for pid, lab in keys)
+        l = sum(lk_st[(pid, lab, "llm_degro")] and not lk_st[(pid, lab, "degro_z3")] for pid, lab in keys)
+        p_llm_raw.append(exact_binomial_two_sided(min(w, l), w + l))
         ar_stats[name] = {
-            "gsr": acc_m("grounded_self_review"),
-            "llm": acc_m("llm_degro"),
-            "degro": acc_m("degro_z3"),
-            "delta_llm": (w - l) / max(1, len(keys)) * 100,
+            "gsr_raw": strict_acc("grounded_self_review", False),
+            "gsr_gate": strict_acc("grounded_self_review", True),
+            "llm": strict_acc("llm_degro", False),
+            "degro": strict_acc("degro_z3", False),
+            "delta_llm": (w - l) / 330.0 * 100.0,
             "tok_ratio": tok_m("llm_degro") / max(1, tok_m("degro_z3")),
         }
-        # Mamo
         mrows = load_jsonl(mamo_paths[name])
-        mamo_acc[name] = sum(1 for r in mrows if r.get("status") == "ok" and r.get("solver_status") == "OPTIMAL" and r.get("correct")) / len(mrows) * 100
+        mamo_acc[name] = (
+            sum(1 for r in mrows if r.get("status") == "ok" and r.get("solver_status") == "OPTIMAL" and r.get("correct"))
+            / len(mrows)
+            * 100.0
+        )
 
     p_llm_holm = holm_adjust(p_llm_raw)
     for name, hp in zip(order, p_llm_holm):
         ar_stats[name]["p_holm"] = hp
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.5, 4.0), gridspec_kw={"width_ratios": [1.0, 1.28], "wspace": 0.42})
+    # 3-panel layout: (a) Paired Verification dots, (b) End-to-End Mamo bars, (c) AR-LSAT-165 Strict-330
+    fig = plt.figure(figsize=(9.6, 4.35))
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.08, 0.86, 1.56], wspace=0.18)
+    # Give extra left gap between (a) and (b) via subplot positions after creation
+    ax1 = fig.add_subplot(gs[0, 0])
+    ax2 = fig.add_subplot(gs[0, 1])
+    ax3 = fig.add_subplot(gs[0, 2])
+    pos1 = ax1.get_position()
+    ax1.set_position([pos1.x0 - 0.045, pos1.y0, pos1.width, pos1.height])
 
-    # --- Panel (a): Cross-Domain Reliability Gradient (Paired Verification vs. End-to-End Formalization) ---
     palette = {
-        "DeepSeek V4.1": (NAVY, "o", "-"),
-        "Qwen4 35B-A3B": (BLUE, "s", "-"),
-        "GPT-OSS 120B": (TEAL, "^", "-"),
-        "Gemma 4 31B": (AMBER, "D", "-"),
-        "GLM 5.3 Flash": (VERMILION, "v", "--"),
-        "GPT-OSS 20B": (PURPLE, "P", "--"),
-        "Nemotron Nano": (SLATE, "X", ":"),
+        "DeepSeek V4.1": (NAVY, "o"),
+        "Qwen4 35B-A3B": (BLUE, "s"),
+        "GPT-OSS 120B": (TEAL, "^"),
+        "Gemma 4 31B": (AMBER, "D"),
+        "GLM 5.3 Flash": (VERMILION, "v"),
+        "GPT-OSS 20B": (PURPLE, "P"),
+        "Nemotron Nano": (SLATE, "X"),
     }
-    # Regime separation: x=0,1,2 are Paired Verification (MIRA-120, AR-LSAT, DRAW-256); x=3.10 is End-to-End (Mamo)
-    ax1.axvline(2.55, color=SLATE, lw=0.9, ls="--", zorder=1)
-    ax1.axvspan(2.55, 3.55, color="#F8FAFC", zorder=0)
-    ax1.text(1.0, 102.5, "Paired Verification", fontsize=6.8, fontweight="bold", ha="center", color=NAVY)
-    ax1.text(3.05, 102.5, "End-to-End", fontsize=6.8, fontweight="bold", ha="center", color=SLATE)
 
-    for name in order:
-        col, mk, ls = palette[name]
-        # Solid/styled line across Paired Verification benchmarks (MIRA -> AR-LSAT -> DRAW)
-        p_xs = [0, 1]
-        p_ys = [m120_acc[name], ar_stats[name]["degro"]]
+    # --- Panel (a): Paired Verification (Tracks I-II) grouped dot plot (no misleading lines) ---
+    offsets = np.linspace(-0.24, 0.24, len(order))
+    for idx, name in enumerate(order):
+        col, mk = palette[name]
+        xs = [0 + offsets[idx], 1 + offsets[idx]]
+        ys = [m120_acc[name], ar_stats[name]["degro"]]
         if name in d256_acc:
-            p_xs.append(2)
-            p_ys.append(d256_acc[name])
-        ax1.plot(p_xs, p_ys, color=col, marker=mk, linestyle=ls, lw=1.6, markersize=5.2, label=name, zorder=3)
-        # Light dotted connector across task-regime boundary to Mamo LP
-        ax1.plot([p_xs[-1], 3.05], [p_ys[-1], mamo_acc[name]], color=col, linestyle=":", lw=1.05, alpha=0.65, zorder=2)
-        ax1.scatter([3.05], [mamo_acc[name]], color=col, marker=mk, s=32, zorder=4)
+            xs.append(2 + offsets[idx])
+            ys.append(d256_acc[name])
+        ax1.scatter(xs, ys, color=col, marker=mk, s=38, edgecolor="white", linewidth=0.45, label=name, zorder=4)
 
-    ax1.set_xticks([0, 1, 2, 3.05])
-    ax1.set_xticklabels(["MIRA-120\n(Templ. Alg.)", "AR-LSAT\n(Logic CSP)", "DRAW-256\n(NL Alg.)", "Mamo LP\n(Opt. Exact)"], fontsize=7.0)
-    ax1.set_xlim(-0.25, 3.45)
-    ax1.set_ylim(24, 107)
-    ax1.set_ylabel("Accuracy (%)", fontsize=8.0)
-    ax1.set_title("(a) Cross-Domain Reliability Gradient", loc="left", fontsize=8.6, fontweight="bold", color=NAVY, pad=6)
-    ax1.grid(axis="y", color=GRID, lw=0.6)
+    for bx in (0, 1, 2):
+        ax1.axvspan(bx - 0.34, bx + 0.34, color="#F8FAFC", zorder=0)
+    ax1.set_xticks([0, 1, 2])
+    ax1.set_xticklabels(["MIRA-120\n(DeGro+G)", "AR-LSAT\n(Strict-330)", "DRAW-256\n(DeGro+G)"], fontsize=7.0)
+    ax1.set_xlim(-0.48, 2.48)
+    ax1.set_ylim(68, 103.5)
+    ax1.set_ylabel("Repair-or-Abstain Accuracy (%)", fontsize=7.8)
+    ax1.set_title("(a) Core Paired Benchmarks", loc="left", fontsize=8.4, fontweight="bold", color=NAVY, pad=6)
+    ax1.grid(axis="y", color=GRID, lw=0.6, zorder=1)
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
-    ax1.legend(loc="lower left", fontsize=6.3, frameon=True, facecolor="white", edgecolor=BORDER, ncol=1, handlelength=1.8, borderpad=0.35)
+    ax1.legend(
+        loc="upper center",
+        bbox_to_anchor=(0.95, -0.18),
+        ncol=4,
+        frameon=False,
+        fontsize=6.5,
+        handletextpad=0.25,
+        columnspacing=0.75,
+    )
 
-    # --- Panel (b): Track II AR-LSAT-165 DeGro (Z3) vs. Grounded SR & LLM-Verifier ---
+    # --- Panel (b): End-to-End Mamo Complex_LP Exact Optimal (%) on its own independent axis ---
+    y_m = np.arange(len(order))[::-1]
+    for yi, name in zip(y_m, order):
+        col, _ = palette[name]
+        val = mamo_acc[name]
+        ax2.barh(yi, val, height=0.62, color=col, alpha=0.9, zorder=3)
+        ax2.text(val + 1.8, yi, f"{val:.1f}%", va="center", ha="left", fontsize=6.6, fontweight="bold", color=NAVY)
+    ax2.set_yticks(y_m)
+    ax2.set_yticklabels(order, fontsize=7.1)
+    ax2.set_xlim(0, 96)
+    ax2.set_xticks([0, 25, 50, 75])
+    ax2.set_xlabel("Exact Optimal (%)", fontsize=7.6)
+    ax2.set_title("(b) End-to-End Mamo", loc="left", fontsize=8.4, fontweight="bold", color=NAVY, pad=6)
+    ax2.grid(axis="x", color=GRID, lw=0.6, zorder=0)
+    ax2.set_axisbelow(True)
+    ax2.spines["top"].set_visible(False)
+    ax2.spines["right"].set_visible(False)
+
+    # --- Panel (c): Track II AR-LSAT-165 Strict-330 (shares model row order with Panel b!) ---
     y = np.arange(len(order))[::-1]
-    h = 0.25
+    h = 0.19
     deg_vals = [ar_stats[n]["degro"] for n in order]
-    gsr_vals = [ar_stats[n]["gsr"] for n in order]
+    gsrg_vals = [ar_stats[n]["gsr_gate"] for n in order]
+    gsrr_vals = [ar_stats[n]["gsr_raw"] for n in order]
     llm_vals = [ar_stats[n]["llm"] for n in order]
 
-    ax2.barh(y + h, deg_vals, h, color=NAVY, label="DeGro (Z3)", zorder=3)
-    ax2.barh(y, gsr_vals, h, color=SKY, label="Grounded SR", zorder=3)
-    ax2.barh(y - h, llm_vals, h, color=VERMILION, alpha=0.88, label="LLM-as-verifier", zorder=3)
+    ax3.barh(y + 1.5 * h, deg_vals, h, color=NAVY, label="DeGro (Z3)", zorder=3)
+    ax3.barh(y + 0.5 * h, gsrg_vals, h, color=TEAL, label="GSR + Z3 Gate", zorder=3)
+    ax3.barh(y - 0.5 * h, gsrr_vals, h, color=SKY, label="GSR (raw)", zorder=3)
+    ax3.barh(y - 1.5 * h, llm_vals, h, color=VERMILION, alpha=0.88, label="LLM-as-verifier", zorder=3)
 
     for yi, name in zip(y, order):
         st = ar_stats[name]
         hp = st["p_holm"]
         stars = "***" if hp < 0.001 else ("**" if hp < 0.01 else ("*" if hp < 0.05 else ""))
-        badge = f"+{st['delta_llm']:.1f}{stars} | {st['tok_ratio']:.2f}× tok"
-        ax2.text(97.8, yi, badge, va="center", ha="left", fontsize=6.4, fontweight="bold" if stars else "normal", color=NAVY if stars else SLATE)
+        badge = f"+{st['delta_llm']:.1f}{stars} | {st['tok_ratio']:.2f}×"
+        ax3.text(97.5, yi, badge, va="center", ha="left", fontsize=6.4, fontweight="bold" if stars else "normal", color=NAVY if stars else SLATE)
 
-    ax2.set_yticks(y)
-    ax2.set_yticklabels(order, fontsize=7.2)
-    ax2.set_xlim(55, 129)
-    ax2.set_xticks([60, 70, 80, 90, 100])
-    ax2.set_xlabel("Repair-or-Abstain Accuracy (%)", fontsize=8.0)
-    ax2.set_title("(b) AR-LSAT-165: Z3 Beats LLM-Verifier (7/7 Models)", loc="left", fontsize=8.6, fontweight="bold", color=NAVY, pad=6)
-    ax2.grid(axis="x", color=GRID, lw=0.6, zorder=0)
-    ax2.set_axisbelow(True)
-    ax2.spines["top"].set_visible(False)
-    ax2.spines["right"].set_visible(False)
-    ax2.legend(loc="upper center", bbox_to_anchor=(0.46, -0.17), ncol=3, frameon=False, fontsize=7.0, handletextpad=0.4, columnspacing=1.0)
-    ax2.text(97.8, 6.58, "$\\Delta_{\\mathrm{LLM}}$ (Holm-7) | Token Ratio", fontsize=6.4, style="italic", color=SLATE)
+    ax3.set_yticks(y)
+    ax3.set_yticklabels([])
+    ax3.set_xlim(55, 130)
+    ax3.set_xticks([60, 70, 80, 90, 100])
+    ax3.set_xlabel("Strict-330 Accuracy (%)", fontsize=7.8)
+    ax3.set_title("(c) AR-LSAT-165: Strict-330 Comparison", loc="left", fontsize=8.4, fontweight="bold", color=NAVY, pad=6)
+    ax3.grid(axis="x", color=GRID, lw=0.6, zorder=0)
+    ax3.set_axisbelow(True)
+    ax3.spines["top"].set_visible(False)
+    ax3.spines["right"].set_visible(False)
+    ax3.legend(loc="upper center", bbox_to_anchor=(0.45, -0.18), ncol=2, frameon=False, fontsize=6.6, handletextpad=0.35, columnspacing=0.9)
+    ax3.text(97.5, 6.56, "$\\Delta_{\\mathrm{LLM}}$ (Strict) | Tok", fontsize=6.3, style="italic", color=SLATE)
 
     fig.savefig(OUT_DIR / "fig4_cross_domain_arlsat.pdf", bbox_inches="tight", pad_inches=0.06)
     plt.close(fig)
@@ -802,20 +851,26 @@ def make_fig5() -> None:
         mamo_rows_pct.append((name, corr / n * 100, fint / n * 100, oth / n * 100, nonopt / n * 100))
     mamo_rows_pct.append(("Pooled (7 mod.)", tot_corr / tot_n * 100, tot_fint / tot_n * 100, tot_oth / tot_n * 100, tot_nonopt / tot_n * 100))
 
-    # DRAW-256 progression: GSR -> DeGro raw -> DeGro gated
+    # DRAW-256 progression: GSR raw -> GSR + Z3 Gate -> DeGro raw -> DeGro + Z3 Gate (Eq. 4)
     draw256_ds = load_ds_map(["data/paired/draw_paired/draw_paired.jsonl"])
     d256_order = [
-        ("Qwen4 35B-A3B", "results/jdsa_auto/draw300/mira120_qwen4-35b-a3b.jsonl", True),
-        ("Gemma 4 31B", "results/jdsa_auto/draw300/mira120_gemma4-31b.jsonl", True),
-        ("GLM 5.3 Flash", "results/jdsa_auto/draw300/mira120_glm-5.3-flash.jsonl", True),
-        ("GPT-OSS 120B", "results/gpt_oss_120b_draw_paired300_complete.jsonl", False),
-        ("GPT-OSS 20B", "results/gpt_oss_20b_draw_paired300_complete.jsonl", False),
-        ("Nemotron Nano", "results/nemotron_3_nano_30b_draw_paired300_complete.jsonl", False),
+        ("Qwen4 35B-A3B", "results/jdsa_auto/draw300/mira120_qwen4-35b-a3b.jsonl"),
+        ("GLM 5.3 Flash", "results/jdsa_auto/draw300/mira120_glm-5.3-flash.jsonl"),
+        ("Gemma 4 31B", "results/jdsa_auto/draw300/mira120_gemma4-31b.jsonl"),
+        ("GPT-OSS 20B", "results/gpt_oss_20b_draw_paired300_complete.jsonl"),
+        ("GPT-OSS 120B", "results/gpt_oss_120b_draw_paired300_complete.jsonl"),
+        ("Nemotron Nano", "results/nemotron_3_nano_30b_draw_paired300_complete.jsonl"),
     ]
     d256_prog = []
-    for name, p, hg in d256_order:
-        s = eval_paired_file(p, draw256_ds if not hg else None, has_stored_gate=hg)
-        d256_prog.append((name, s["grounded_self_review"]["acc"], s["nonunique_grounding"]["acc"], s["nonunique_grounding"]["gated_acc"], s["nonunique_grounding"]["gate_blk_un"]))
+    for name, p in d256_order:
+        s = eval_paired_file(p, draw256_ds)
+        d256_prog.append((
+            name,
+            s["grounded_self_review"]["acc"],
+            s["grounded_self_review"]["gated_acc"],
+            s["nonunique_grounding"]["acc"],
+            s["nonunique_grounding"]["gated_acc"],
+        ))
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.6, 4.0), gridspec_kw={"width_ratios": [1.16, 1.0], "wspace": 0.48})
 
@@ -846,29 +901,34 @@ def make_fig5() -> None:
     ax1.spines["right"].set_visible(False)
     ax1.legend(loc="upper center", bbox_to_anchor=(0.48, -0.17), ncol=2, frameon=False, fontsize=6.7, handletextpad=0.4, columnspacing=0.8)
 
-    # --- Panel (b): Stage I vs. Stage II Mechanistic Decomposition on DRAW-256 ---
+    # --- Panel (b): Stage I vs. Stage II Symmetric Decomposition on DRAW-256 ---
     y2 = np.arange(len(d256_prog))[::-1]
-    for yi, (name, gsr, raw, gated, blk) in zip(y2, d256_prog):
-        ax2.plot([min(gsr, raw), gated], [yi, yi], color=BORDER, lw=2.2, zorder=2)
-        if raw > gsr:
-            ax2.plot([gsr, raw], [yi, yi], color=SKY, lw=3.0, zorder=3)
-        if gated > raw:
-            ax2.plot([raw, gated], [yi, yi], color=TEAL, lw=3.0, zorder=3)
-        ax2.scatter([gsr], [yi], color=SLATE, marker="o", s=40, zorder=4, label="Grounded SR (Baseline)" if yi == y2[0] else "")
-        ax2.scatter([raw], [yi], color=SKY, marker="s", s=40, zorder=5, label="DeGro raw (+Stage I verdict)" if yi == y2[0] else "")
-        ax2.scatter([gated], [yi], color=NAVY, marker="D", s=46, zorder=6, label="DeGro gated (+Stage II Z3 gate)" if yi == y2[0] else "")
-        ax2.text(gated + 1.3, yi, f"{gated:.1f}% (+{gated - gsr:.1f})", va="center", ha="left", fontsize=6.8, fontweight="bold", color=NAVY)
+    for yi, (name, gsr_r, gsr_g, deg_r, deg_g) in zip(y2, d256_prog):
+        lo = min(gsr_r, gsr_g, deg_r, deg_g)
+        hi = max(gsr_r, gsr_g, deg_r, deg_g)
+        ax2.plot([lo, hi], [yi, yi], color=BORDER, lw=2.0, zorder=2)
+        if gsr_g > gsr_r:
+            ax2.plot([gsr_r, gsr_g], [yi, yi], color=AMBER, lw=2.8, alpha=0.85, zorder=3)
+        if deg_g > gsr_g:
+            ax2.plot([gsr_g, deg_g], [yi, yi], color=TEAL, lw=2.8, zorder=3)
+        ax2.scatter([gsr_r], [yi], color=SLATE, marker="o", s=36, zorder=4, label="GSR (raw)" if yi == y2[0] else "")
+        ax2.scatter([gsr_g], [yi], color=AMBER, marker="^", s=44, zorder=5, label="GSR + Z3 Gate (Stage II only)" if yi == y2[0] else "")
+        ax2.scatter([deg_r], [yi], color=SKY, marker="s", s=34, zorder=4, label="DeGro raw (Stage I only)" if yi == y2[0] else "")
+        ax2.scatter([deg_g], [yi], color=NAVY, marker="D", s=44, zorder=6, label="DeGro + Z3 Gate (Stage I + II)" if yi == y2[0] else "")
+        diff = deg_g - gsr_g
+        sign = "+" if diff >= 0 else ""
+        ax2.text(hi + 1.2, yi, f"{deg_g:.1f}% ({sign}{diff:.1f})", va="center", ha="left", fontsize=6.6, fontweight="bold", color=NAVY)
 
     ax2.set_yticks(y2)
     ax2.set_yticklabels([r[0] for r in d256_prog], fontsize=7.3)
-    ax2.set_xlim(57, 103.5)
+    ax2.set_xlim(57, 106.5)
     ax2.set_xlabel("DRAW-256 Accuracy (%)", fontsize=8.0)
-    ax2.set_title("(b) DRAW-256: Stage I vs. Stage II Gains", loc="left", fontsize=8.8, fontweight="bold", color=NAVY, pad=6)
+    ax2.set_title("(b) DRAW-256: Stage I vs. Stage II", loc="left", fontsize=8.8, fontweight="bold", color=NAVY, pad=6)
     ax2.grid(axis="x", color=GRID, lw=0.6, zorder=0)
     ax2.set_axisbelow(True)
     ax2.spines["top"].set_visible(False)
     ax2.spines["right"].set_visible(False)
-    ax2.legend(loc="upper center", bbox_to_anchor=(0.45, -0.18), ncol=1, frameon=False, fontsize=6.6, handletextpad=0.4)
+    ax2.legend(loc="upper center", bbox_to_anchor=(0.45, -0.18), ncol=2, frameon=False, fontsize=6.3, handletextpad=0.35, columnspacing=0.6)
 
     fig.savefig(OUT_DIR / "fig5_mamo_and_mechanisms.pdf", bbox_inches="tight", pad_inches=0.06)
     plt.close(fig)

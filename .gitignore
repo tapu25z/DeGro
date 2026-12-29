@@ -14,4 +14,6 @@ paper_jdsa/*.bbl
 paper_jdsa/*.blg
 paper_jdsa/*.log
 paper_jdsa/*.out
+paper_jdsa/*.synctex.gz
 paper_jdsa/degro_jdsa_overleaf.zip
+.vscode/

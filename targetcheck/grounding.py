@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import z3
 
 from .compiler_z3 import UnsupportedExpression, compile_spec
-from .determinacy import CheckResult, check_target_determinacy
+from .determinacy import CheckResult, CheckStatus, check_target_determinacy
 from .modelspec import Constraint, ModelSpec
 
 
@@ -22,6 +22,7 @@ def validate_repair(
     spec: ModelSpec,
     candidate: Constraint,
     timeout_ms: int = 5_000,
+    require_determinate: bool = True,
 ) -> GateResult:
     if candidate.provenance == "EXPLICIT_TEXT":
         if not candidate.source_span or candidate.source_span not in problem_text:
@@ -55,4 +56,11 @@ def validate_repair(
         spec.metadata,
     )
     result = check_target_determinacy(repaired, timeout_ms=timeout_ms)
+    if require_determinate and result.status != CheckStatus.DETERMINATE:
+        return GateResult(
+            False,
+            f"candidate does not restore target determinacy: {result.status.value}",
+            repaired,
+            result,
+        )
     return GateResult(True, "accepted", repaired, result)

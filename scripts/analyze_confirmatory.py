@@ -90,9 +90,11 @@ def paired_cluster_bootstrap_ci(
 def exact_binomial_two_sided(successes: int, trials: int) -> float:
     if trials == 0:
         return 1.0
-    probabilities = [math.comb(trials, k) * (0.5**trials) for k in range(trials + 1)]
-    observed = probabilities[successes]
-    return min(1.0, sum(value for value in probabilities if value <= observed + 1e-15))
+    m = min(successes, trials - successes)
+    if 2 * m == trials:
+        return 1.0
+    tail = sum(math.comb(trials, k) for k in range(m + 1))
+    return min(1.0, 2.0 * tail / (2**trials))
 
 
 def mcnemar(rows: list[dict], metric: str, first: str, second: str) -> dict:

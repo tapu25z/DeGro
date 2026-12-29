@@ -90,6 +90,23 @@ def test_ungrounded_repair_is_rejected():
     assert not result.accepted
 
 
+def test_non_determinate_repair_is_rejected_by_default():
+    problem = "There are 10 tasks. A receives at least two tasks. Find A."
+    spec = task_spec(Constraint("c1", "a + b == 10"))
+    candidate = Constraint(
+        "c2",
+        "a >= 2",
+        "A receives at least two tasks.",
+        "EXPLICIT_TEXT",
+    )
+    result = validate_repair(problem, spec, candidate)
+    assert not result.accepted
+    assert result.determinacy.status == CheckStatus.AMBIGUOUS
+    assert "determinacy" in result.reason
+    relaxed = validate_repair(problem, spec, candidate, require_determinate=False)
+    assert relaxed.accepted
+
+
 def test_minimal_witness_changes_the_fewest_variables():
     spec = ModelSpec(
         variables=(Variable("x", "Int"), Variable("y", "Int"), Variable("z", "Int")),
