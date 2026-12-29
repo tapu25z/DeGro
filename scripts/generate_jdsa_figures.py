@@ -138,7 +138,7 @@ def make_fig1() -> None:
     ax.axis("off")
 
     # Panel (a) header
-    ax.text(0.005, 0.99, "(a) Paired target-ambiguity symmetry: identical executable model, opposite required actions", fontsize=9.8, fontweight="bold", color=NAVY, va="top")
+    ax.text(0.005, 0.99, "(a) The same incomplete formalization calls for opposite responses", fontsize=9.8, fontweight="bold", color=NAVY, va="top")
 
     # Top-left: Incomplete ModelSpec F-
     box(ax, 0.01, 0.715, 0.45, 0.23, fc=LIGHT_BLUE, ec=BLUE, lw=1.2, r=0.015)
@@ -234,14 +234,14 @@ def make_fig1() -> None:
 
     # Horizontal divider for Panel (b)
     ax.plot([0.01, 0.99], [0.305, 0.305], color=BORDER, lw=0.95, ls="--")
-    ax.text(0.005, 0.285, "(b) Cross-domain manifestations of executable underformalization audited in DeGroBench", fontsize=9.8, fontweight="bold", color=NAVY, va="top")
+    ax.text(0.005, 0.285, "(b) How the problem appears in the three domains", fontsize=9.8, fontweight="bold", color=NAVY, va="top")
 
     cards = [
         (
             0.01,
             BLUE,
             LIGHT_BLUE,
-            "Track I: Algebraic Systems",
+            "Algebra",
             "MIRA-360 / DRAW-Paired",
             "Scalar target ambiguity:\n$\\exists m_1, m_2 \\models F^-$ with\n$q(m_1) \\neq q(m_2)$.",
         ),
@@ -249,7 +249,7 @@ def make_fig1() -> None:
             0.345,
             TEAL,
             LIGHT_TEAL,
-            "Track II: Discrete Logic CSPs",
+            "Logic Puzzles",
             "AR-LSAT-Paired (10–50 vars)",
             "Dual discrete indeterminacy:\n$|S(F^-,Q)| \\geq 2$ (Mult. Opt.)\nor $|S(F^-,Q)| = 0$ (No-Opt.).",
         ),
@@ -257,7 +257,7 @@ def make_fig1() -> None:
             0.68,
             AMBER,
             LIGHT_AMBER,
-            "Track III: Prescriptive Opt.",
+            "Optimization",
             "Mamo Complex_LP (≤180 vars)",
             "Implicit Int omission (Mamo #2):\nLP gives wrong OPTIMAL \\$71.07\nvs. true Int optimum \\$72.00.",
         ),
@@ -753,7 +753,7 @@ def make_fig4() -> None:
     ax1.set_xlim(-0.48, 2.48)
     ax1.set_ylim(68, 103.5)
     ax1.set_ylabel("Repair-or-Abstain Accuracy (%)", fontsize=7.8)
-    ax1.set_title("(a) Core Paired Benchmarks", loc="left", fontsize=8.4, fontweight="bold", color=NAVY, pad=6)
+    ax1.set_title("(a) Paired Benchmark", loc="left", fontsize=8.4, fontweight="bold", color=NAVY, pad=6)
     ax1.grid(axis="y", color=GRID, lw=0.6, zorder=1)
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
@@ -896,7 +896,7 @@ def make_fig5() -> None:
     ax1.get_yticklabels()[-1].set_fontweight("bold")
     ax1.set_xlim(0, 100)
     ax1.set_xlabel("Share of 211 Mamo Complex_LP Problems (%)", fontsize=8.0)
-    ax1.set_title("(a) Track III Mamo Audit (1,477 Runs)", loc="left", fontsize=8.8, fontweight="bold", color=NAVY, pad=6)
+    ax1.set_title("(a) Mamo Outcomes (1,477 Runs)", loc="left", fontsize=8.8, fontweight="bold", color=NAVY, pad=6)
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
     ax1.legend(loc="upper center", bbox_to_anchor=(0.48, -0.17), ncol=2, frameon=False, fontsize=6.7, handletextpad=0.4, columnspacing=0.8)
