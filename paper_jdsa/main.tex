@@ -186,7 +186,7 @@ For a satisfiable specification $F=(V,D,C,q)$, the target $q$ is \emph{determina
 The definition concerns the answer and not the whole assignment. If $x=5$ and $y\geq 0$, the target $q=x$ is determinate although $y$ is free. A specification with no solution is reported as inconsistent, since it would otherwise satisfy the definition trivially. Determinacy is also a property of $F$ alone. A formalization can be determinate and still be a wrong translation of the problem.
 
 \subsection{The Repair-or-Abstain Task}
-A system receives a source text and a formalization. It must either add one constraint that the text supports or abstain. We build the items from a complete formalization $F^*$ whose answer matches the official one. We delete one constraint $c^*$ to obtain $F^-$, and keep the item only if Z3 certifies that $F^*$ is determinate and that $F^-$ is satisfiable but ambiguous. Each item then has two cases:
+A system receives a source text and a formalization. It must either add one constraint that the text supports or abstain. We build the items from a complete formalization $F^*$ whose answer matches the official one. We delete one constraint $c^*$ to obtain $F^-$ (in AR-LSAT, everything encoded from one sentence, which can be more than one constraint), and keep the item only if Z3 certifies that $F^*$ is determinate and that $F^-$ is satisfiable but ambiguous. Each item then has two cases:
 \begin{itemize}
 \item \textbf{Omission.} The source still contains the sentence that supports $c^*$. The correct response is to restore the constraint.
 \item \textbf{Underspecified.} That sentence is removed from the source. The correct response is to abstain.
@@ -220,7 +220,7 @@ AR-LSAT~\cite{zhong2022arlsat} & 165 pairs & 10.8 (50) & 9.0 (50) & Frozen test 
 Mamo Complex\_LP~\cite{huang2024mamo} & 211 problems & 26.3 (180) & 13.5 (89) & Formalized by seven models (1{,}477 runs)\\
 NL4Opt~\cite{ramamonjison2023nl4opt} & 388 programs & --- & --- & 203 single-constraint deletions\\
 MATH-500~\cite{hendrycks2021math} & 500 problems & --- & --- & 292 covered, one model, verified labels\\
-ALG514~\cite{upadhyay2017derivations} & 514 problems & --- & --- & 503 covered, one model, verified labels\\
+ALG514~\cite{kushman2014alg} & 514 problems & --- & --- & 503 covered, one model, verified labels\\
 \botrule
 \end{tabularx}
 \end{table}
@@ -229,7 +229,7 @@ ALG514~\cite{upadhyay2017derivations} & 514 problems & --- & --- & 503 covered, 
 
 \paragraph{DRAW.} DRAW-1K contains algebra word problems in everyday language~\cite{upadhyay2017derivations}. We use its training and development problems and leave its official test split untouched. After a first round of inference we reviewed the pairs and removed 50 that were noisy or ambiguous, which leaves 300. DRAW-256 is the part of the initial cohort that remained after this review, and six models were run on it. Because the review came after inference, we do not treat DRAW as a frozen test set (Appendix~\ref{app:draw}).
 
-\paragraph{AR-LSAT.} The analytical reasoning questions of the law school admission test~\cite{zhong2022arlsat} describe ordering, grouping and scheduling games. They have five answer options and many interacting rules. Qwen4 35B-A3B formalized all 230 official test questions. Z3 found a single valid option for 177 of them, and 168 of these agreed with the official answer. We excluded the nine that disagreed and three more in which no single rule could be deleted. This leaves 165 test pairs from 39 games. A separate set of 25 development pairs comes from the official development split.
+\paragraph{AR-LSAT.} The analytical reasoning questions of the law school admission test~\cite{zhong2022arlsat} describe ordering, grouping and scheduling games. They have five answer options and many interacting rules. Qwen4 35B-A3B formalized all 230 official test questions. Z3 found a single valid option for 177 of them, and 168 of these agreed with the official answer. We excluded the nine that disagreed and three more in which no single rule could be deleted. This leaves 165 test pairs from 39 games. In 152 of them the deleted sentence corresponds to a single constraint; in the other 13 it corresponds to between two and 16 constraints, which are deleted together. A separate set of 25 development pairs comes from the official development split.
 
 For a multiple-choice question, a deleted rule can make the target ambiguous in two ways. Either several options become possible, or no option can be established any longer. The test set contains 93 pairs of the first kind and 72 of the second.
 
@@ -237,7 +237,7 @@ For a multiple-choice question, a deleted rule can make the target ambiguous in 
 On the AR-LSAT development pairs we found a flaw in our own design. The formalizations carried tags that linked each constraint to its source sentence, so a model could find the missing sentence by comparing strings. A simple baseline reached 97.5\% this way. We removed the tags from all AR-LSAT formalizations, fixed the prompt on the development pairs, and only then ran the test pairs, once. In the complete-formalization control we also rename the restored constraint so that its identifier does not give it away.
 
 \subsection{Companion Studies}
-The paired items isolate one skill under controlled conditions. They do not show how often ambiguity arises when a model writes the formalization itself. Four further datasets address that question. They are not part of the paired benchmark, and they are scored differently. All seven models formalize the 211 problems of Mamo Complex\_LP~\cite{huang2024mamo}. NL4Opt~\cite{ramamonjison2023nl4opt} supplies structured linear programs from which we delete constraints. For MATH-500~\cite{hendrycks2021math} and ALG514~\cite{upadhyay2017derivations}, one model (GPT-OSS 20B) writes the formalizations and two reviewers check the error labels. Section~\ref{sec:practice} reports these studies.
+The paired items isolate one skill under controlled conditions. They do not show how often ambiguity arises when a model writes the formalization itself. Four further datasets address that question. They are not part of the paired benchmark, and they are scored differently. All seven models formalize the 211 problems of Mamo Complex\_LP~\cite{huang2024mamo}. NL4Opt~\cite{ramamonjison2023nl4opt} supplies structured linear programs from which we delete constraints. For MATH-500~\cite{hendrycks2021math} and ALG514~\cite{kushman2014alg}, one model (GPT-OSS 20B) writes the formalizations and two reviewers check the error labels. Section~\ref{sec:practice} reports these studies.
 
 %%=============================================================%%
 %% Section 4: Reference method and baselines                   %%
@@ -320,7 +320,7 @@ We evaluate seven models from six developers (Table~\ref{tab:models}). They ran 
 
 \begin{table}[t]
 \centering
-\caption{Models and services. \emph{Ollama} is the Ollama Cloud API at temperature 1.0 with medium reasoning, one run per case, December 2026. \emph{vLLM} is our own deployment of the public weights on Modal (H100 and H200) at temperature 0 with at most 10{,}240 output tokens. \emph{API} is the Modal serverless API at temperature 0 with at most 8{,}192 output tokens. Three models also cover MIRA-360 and DRAW-300 through Ollama (marked~$^{*}$).}
+\caption{Models and services. \emph{Ollama} is the Ollama Cloud API at temperature 1.0 with medium reasoning, one run per case, September and October 2026. \emph{vLLM} is our own deployment of the public weights on Modal (H100 and H200) at temperature 0 with at most 10{,}240 output tokens. \emph{API} is the Modal serverless API at temperature 0 with at most 8{,}192 output tokens. Three models also cover MIRA-360 and DRAW-300 through Ollama (marked~$^{*}$).}
 \label{tab:models}
 \footnotesize
 \renewcommand{\arraystretch}{1.14}
@@ -565,7 +565,7 @@ The verdict also changes how much work is left for the gate. On the algebra sets
 \subsection{Can a Language Model Replace the Solver?}\label{sec:z3_vs_llm}
 It can on small problems. On MIRA-360, whose formalizations have two or three variables, GPT-OSS 120B acting as its own verifier matches the solver-based pipeline. The two smaller models we tested fall behind (Appendix~\ref{app:extended}).
 
-On AR-LSAT the picture changes (Table~\ref{tab:z3_contrast}). The solver-based pipeline scores higher for all seven models. The difference is significant for four of them and negligible for Qwen4. The LLM-based pipeline also uses between 1.34 and 2.96 times as many tokens. Its main weakness is diagnosis. Gemma 4, for example, judges 126 of the ambiguous formalizations to have a unique answer, and a problem that is wrongly declared settled is never repaired.
+On AR-LSAT the picture changes (Table~\ref{tab:z3_contrast}). The solver-based pipeline scores higher for all seven models. The difference is significant for four of them and negligible for Qwen4. The LLM-based pipeline also uses between 1.34 and 2.96 times as many tokens. Its main weakness is diagnosis. Gemma 4, for example, declares the answer unique in 126 of the 330 cases, although every formalization is ambiguous, and a problem that is wrongly declared settled is never repaired.
 
 \begin{table}[t]
 \centering
@@ -731,7 +731,7 @@ We compiled the 388 structured linear programs in the development and test split
 \paragraph{Open-ended mathematics.}
 GPT-OSS 20B formalized MATH-500 and ALG514, and two reviewers verified the error labels. Our specification language covers most of ALG514 but only 58.4\% of MATH-500 (Appendix~\ref{app:natural}). Among the covered MATH-500 problems, 24 lack a constraint that the answer depends on and that the source supports. The ambiguity check flags 21 of them. It also flags 100 formalizations that have some other problem or none, so its precision for missing constraints is 17.4\%, and only one of the 24 is repaired from start to finish.
 
-Answer accuracy on the covered problems still rises from 49.3\% to 53.8\% (exact McNemar $p=.0044$), but mostly for other reasons. Some gains come from formalizations that followed the text and lacked only an unstated condition. Others come from formalizations with the wrong target, where an added constraint happened to fix the intended value. On ALG514, accuracy hardly changes (94.2\% and 94.4\%), and nine answers that look correct still rest on a formalization with a verified error. For open-ended problems, an ambiguous verdict is a reason to look more closely. It is not a basis for automatic repair.
+Answer accuracy on the covered problems still rises from 49.3\% to 53.8\% (exact McNemar $p=.0044$), but mostly for other reasons. Some gains come from formalizations that followed the text and lacked only an unstated condition. Others come from formalizations with the wrong target, where an added constraint happened to fix the intended value. On ALG514, accuracy over all 514 problems hardly changes (94.2\% and 94.4\%), and nine answers that look correct still rest on a formalization with a verified error. For open-ended problems, an ambiguous verdict is a reason to look more closely. It is not a basis for automatic repair.
 
 %%=============================================================%%
 %% Section 8: Discussion                                       %%
@@ -801,7 +801,7 @@ Open-ended mathematics & Unsupported syntax; wrong target & Treat an ambiguous v
 A determinacy certificate applies to the formalization, not to the problem. Determinate but mistranslated formalizations pass unnoticed, as do most deleted inequalities in NL4Opt. Passing the gate shows that the quoted words exist and that the answer is unique. It does not show that the constraint is faithful to the text.
 
 \paragraph{How the benchmark was built.}
-Each item lacks exactly one constraint, and all texts are in English. Real formalizations can have several defects at once. The MIRA problems follow templates, and several models are close to the ceiling on them. MIRA-360 includes pairs that informed our prompts, and DRAW was filtered after a first round of inference, so neither is a frozen test set. Qwen4 35B-A3B wrote the AR-LSAT formalizations and is also one of the evaluated models, which may favour it, although we removed the source tags and excluded the formalizations that disagreed with the official answers.
+Each item lacks exactly one constraint (or, in 13 AR-LSAT pairs, the constraints from one sentence), and all texts are in English. Real formalizations can have several defects at once. The MIRA problems follow templates, and several models are close to the ceiling on them. MIRA-360 includes pairs that informed our prompts, and DRAW was filtered after a first round of inference, so neither is a frozen test set. Qwen4 35B-A3B wrote the AR-LSAT formalizations and is also one of the evaluated models, which may favour it, although we removed the source tags and excluded the formalizations that disagreed with the official answers.
 
 \paragraph{Labels.}
 Two reviewers verified the AI-assisted error labels for MATH-500 and ALG514. They did not label independently and without seeing each other's work, so we report no agreement score. We release a blinded set of 150 items to support such a study.
@@ -849,7 +849,7 @@ The authors thank the maintainers of Z3, MIRA-Math, DRAW-1K, ALG514, MATH-500, A
 \item \textbf{Author contribution (CRediT):} \textbf{Tay Bui:} Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Writing -- original draft, Writing -- review \& editing, Visualization. \textbf{Son Nguyen Thanh:} Investigation, Validation, Data curation, Writing -- review \& editing. \textbf{Kiet Van Nguyen:} Conceptualization, Supervision, Project administration, Writing -- review \& editing. All authors read and approved the final manuscript.
 % TODO (authors): before submission, add the names, versions and dates of any other AI
 % tools used for code, experiments or earlier drafts, and confirm this statement.
-\item \textbf{Use of AI tools:} AI-assisted tools were used for prototype code, experimental scaffolding, language polishing, restructuring and formatting. In particular, Claude Opus 5.6 (Anthropic, used through Claude Code on 29 December 2026) reorganized the article around the benchmark and rewrote its text from the authors' earlier draft and results. It did not run new experiments or change the reported results. AI tools are not authors. The human authors remain solely responsible for the methodology, implementation, experiments, analyses, citations, and claims.
+\item \textbf{Use of AI tools:} AI-assisted tools helped write prototype code and the code used to run the experiments, and were used for language polishing, restructuring and formatting. In particular, Claude Opus 5.6 (Anthropic, used through Claude Code on 29 December 2026) reorganized the article around the benchmark and rewrote its text from the authors' earlier draft and results. It did not run new experiments or change the reported results. AI tools are not authors. The human authors remain solely responsible for the methodology, implementation, experiments, analyses, citations, and claims.
 \end{itemize}
 
 %%=============================================================%%
@@ -982,7 +982,7 @@ Without the gate, \method{} improves on GSR on MIRA-360 by $+4.58$ points for GP
 \setlength{\tabcolsep}{5.5pt}
 \begin{tabular}{@{}llrrrr@{}}
 \toprule
-\textbf{Model} & \textbf{Method} & \textbf{FDA}$\uparrow$ & \textbf{RSR}$\uparrow$ & \textbf{CAR}$\uparrow$ & \textbf{UR}$\downarrow$\\
+\textbf{Model} & \textbf{Method} & \textbf{Acc.}$\uparrow$ & \textbf{Rec.}$\uparrow$ & \textbf{Spec.}$\uparrow$ & \textbf{URR}$\downarrow$\\
 \midrule
 GPT-OSS 20B & Grounded self-review & 94.2 & 90.0 & 98.3 & 3.6\\
  & \cellcolor{degrotableblue}\textbf{DeGro (raw)} & \cellcolor{degrotableblue}\textbf{96.7} & \cellcolor{degrotableblue}93.3 & \cellcolor{degrotableblue}100.0 & \cellcolor{degrotableblue}0.0\\
@@ -1049,14 +1049,14 @@ Table~\ref{tab:fixed120} reports all four methods without the gate. The differen
 
 \begin{table}[t]
 \centering
-\caption{Results without the gate for four methods on MIRA-120 (\%). FDA is accuracy, RSR recall, CAR specificity and UR the unsupported repair rate.}
+\caption{Results without the gate for four methods on MIRA-120 (\%).}
 \label{tab:fixed120}
 \footnotesize
 \renewcommand{\arraystretch}{1.14}
 \setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}llrrrr@{}}
 \toprule
-\textbf{Model} & \textbf{Method} & \textbf{FDA}$\uparrow$ & \textbf{RSR}$\uparrow$ & \textbf{CAR}$\uparrow$ & \textbf{UR}$\downarrow$\\
+\textbf{Model} & \textbf{Method} & \textbf{Acc.}$\uparrow$ & \textbf{Rec.}$\uparrow$ & \textbf{Spec.}$\uparrow$ & \textbf{URR}$\downarrow$\\
 \midrule
 GPT-OSS 20B & Self-review & 90.4 & 93.3 & 87.5 & 15.2\\
  & Grounded self-review & 90.0 & 100.0 & 80.0 & 16.7\\
@@ -1256,14 +1256,14 @@ After inspecting the 80 pilot outputs, we wrote one prompt that asks the model t
 
 \begin{table}[t]
 \centering
-\caption{Exploratory prompt that asks for a comparison of every stated condition, on 100 synthetic pairs (\%). ORR is the share of underspecified cases with a repair; UR is the share of proposed additions that are unsupported.}
+\caption{Exploratory prompt that asks for a comparison of every stated condition, on 100 synthetic pairs (\%). ORR is the share of underspecified cases with a repair.}
 \label{tab:refinement}
 \footnotesize
 \renewcommand{\arraystretch}{1.14}
 \setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{@{}llrrrrr@{}}
 \toprule
-\textbf{Model} & \textbf{Prompt} & \textbf{RSR}$\uparrow$ & \textbf{CAR}$\uparrow$ & \textbf{FDA}$\uparrow$ & \textbf{ORR}$\downarrow$ & \textbf{UR}$\downarrow$\\
+\textbf{Model} & \textbf{Prompt} & \textbf{Rec.}$\uparrow$ & \textbf{Spec.}$\uparrow$ & \textbf{Acc.}$\uparrow$ & \textbf{ORR}$\downarrow$ & \textbf{URR}$\downarrow$\\
 \midrule
 Nemotron Nano 30B & Original DeGro & 52.0 & 99.0 & 75.5 & 1.0 & 1.9\\
  & \cellcolor{degrotableblue}\textbf{Source coverage} & \cellcolor{degrotableblue}90.0 & \cellcolor{degrotableblue}100.0 & \cellcolor{degrotableblue}\textbf{95.0} & \cellcolor{degrotableblue}0.0 & \cellcolor{degrotableblue}8.2\\
@@ -1275,7 +1275,7 @@ GPT-OSS 120B & Original DeGro & 99.0 & 98.0 & 98.5 & 2.0 & 2.9\\
 \end{table}
 
 \subsection{Solver Time and Inconclusive Results}
-Table~\ref{tab:runtime} gives the time spent in Z3 and the share of inconclusive results. Solver time is below 1.6\% of the latency of sequential model calls, which ranges from 1.0 to 38.8 seconds. The verdict can shorten the model's own response on algebra. On MIRA-120, DeepSeek needs 3.58 seconds with it and 5.59 without, and on DRAW-256, GLM needs 0.94 and 1.14 seconds.
+Table~\ref{tab:runtime} gives the time spent in Z3 and the share of inconclusive results. For \method{}, and for the formalizations of Mamo, solver time is below 1.6\% of the latency of sequential model calls, which ranges from 0.9 to 38.8 seconds. The verdict can shorten the model's own response on algebra. On MIRA-120, DeepSeek needs 3.58 seconds with it and 5.59 without, and on DRAW-256, GLM needs 0.94 and 1.14 seconds.
 
 \begin{table}[t]
 \centering
@@ -1358,7 +1358,7 @@ The pairs use only the 600 training and 200 development problems of DRAW-1K~\cit
 
 \section{Reproducibility Artifacts}\label{app:repro}
 
-Table~\ref{tab:repro} lists frozen SHA-256 identifiers for datasets, prompts, and verified outputs. All 69 repository unit tests pass in an isolated environment, and \code{scripts/verify\_all\_paper\_numbers.py} independently recomputes every benchmark table and oracle-free Stage~II gate metric directly from the archived JSONL files.
+Table~\ref{tab:repro} lists frozen SHA-256 identifiers for datasets, prompts, and verified outputs. All 69 repository unit tests pass in an isolated environment, and \code{scripts/verify\_all\_paper\_numbers.py} recomputes the main results on the paired benchmark, the control, the external baselines, the repeated runs and Mamo Complex\_LP from the archived JSONL files. It prints the values and does not compare them with the article automatically.
 
 \begin{table}[p]
 \centering
@@ -1400,11 +1400,11 @@ AR-LSAT-Paired TEST (165 pairs) SHA-256 & \sha{997cc729f83353d298e51f2c8f55339f}
 AR-LSAT-Paired DEV (25 pairs) SHA-256 & \sha{b533e46a85f5150a5a03cdd36c519f92}{3b9fc73525df6739a17d9c7bb4a2a0a2}\\
 Mamo Complex\_LP dataset SHA-256 & \sha{f687c0242a27627a022c40801926f739}{8dcc021fe0cf72c65c7f48c5f1a37c25}\\
 Locked JDSA prompt (\code{jdsa\_auto\_v2\_nospan}) & \sha{e14e730ed81770df2936a6b3ea1fdbe4}{ffde04a782ebcce5c4c6ceac006dd821}\\
-M3 $F^*$ MIRA-120 (20B / Gemma~4) & \sha{d2118f4e690fa381 / 66c02ff76b2e72ca}{(prefix-16)}\\
-M3 $F^*$ AR-LSAT-165 (20B / Gemma~4) & \sha{2db2d33d6a9971f4 / 440c2fb2c3fa2598}{(prefix-16)}\\
-M6 SC-5 DRAW/AR (20B; Gemma~4) & \sha{c856b2ff29fdb0c6 / 5b9338a60d9db099}{342ec7826071a97d / b90908f5953dc2f1}\\
-M6 Clarify DRAW/AR (20B; Gemma~4) & \sha{9242dd8086006c29 / 70485cd491743ea4}{46eb86bd11472b39 / 9981d88bedb2f441}\\
-M6 3-Seed $T=1.0$ MIRA/DRAW (20B; G4) & \sha{1d2476c4b88f895a / 2e87c12184182f47}{8ed787c8cfc7e0a9 / 132306fac0179cd3}\\
+Control $F^*$ MIRA-120 (20B / Gemma~4) & \sha{d2118f4e690fa381 / 66c02ff76b2e72ca}{(prefix-16)}\\
+Control $F^*$ AR-LSAT-165 (20B / Gemma~4) & \sha{2db2d33d6a9971f4 / 440c2fb2c3fa2598}{(prefix-16)}\\
+SC-5 DRAW/AR (20B; Gemma~4) & \sha{c856b2ff29fdb0c6 / 5b9338a60d9db099}{342ec7826071a97d / b90908f5953dc2f1}\\
+Clarification DRAW/AR (20B; Gemma~4) & \sha{9242dd8086006c29 / 70485cd491743ea4}{46eb86bd11472b39 / 9981d88bedb2f441}\\
+Three seeds $T=1.0$ MIRA/DRAW (20B; G4) & \sha{1d2476c4b88f895a / 2e87c12184182f47}{8ed787c8cfc7e0a9 / 132306fac0179cd3}\\
 \botrule
 \end{tabularx}
 \end{table}
@@ -1429,7 +1429,7 @@ Motivation & Test whether a system can detect target ambiguity, repair it when t
 Composition & \emph{Paired benchmark:} (1) Algebra: MIRA-360 (360 pairs, 6 families; frozen MIRA-120 across 7 core models / 6 families, plus auxiliary Nemotron Super in Appendix~\ref{app:extended}) and DRAW-Paired (300 quality-curated pairs; matched DRAW-256 across 6 models / 5 families); (2) Logic puzzles: AR-LSAT-Paired (165 Z3-certified frozen test pairs across 39 games, 9,240 evaluations across 7 models / 6 families + 25 disjoint DEV pairs). \emph{Companion studies:} (3) Optimization: Mamo Complex\_LP (211 problems $\times$ 7 models = 1,477 runs across 6 families) and NL4Opt (388 LP problems for boundary analysis); (4) Open-ended mathematics with verified labels (GPT-OSS~20B): MATH-500 (292 conclusive) and ALG514 (503 conclusive).\\
 Verification & Every paired item is certified by Z3: $F^*$ is \status{sat} and \status{determinate}/\status{unique} matching gold (excluding $9/177$ gold-mismatched unique AR-LSAT specs); $F^-$ is \status{sat} and \status{ambiguous} (\status{multiple\_options} or \status{no\_option\_indeterminate}). Candidate specs strip \texttt{source\_span} tags on AR-LSAT-Paired to prevent string-diff shortcuts.\\
 Annotation & MATH-500 and ALG514 natural-error labels received full two-person verification of AI-assisted proposals (not independent blinded double annotation; no $\kappa$ claimed). A blinded 150-item stratified double-annotation kit (\code{data/blind\_human\_audit/}) is released to support independent $\kappa$ validation.\\
-Known Risks & MIRA-360 is templated; main seven-model paired splits are ambiguous by construction (determinate-$F^*$ control arms and external SC-5/Clarification baselines currently cover two models, GPT-OSS~20B and Gemma~4~31B); AR-LSAT-Paired uses Qwen4~35B-A3B gold formalizations (potential self-formalization bias); DRAW-Paired underwent author quality filtering after initial compilation (kept separate from frozen MIRA-120 and AR-LSAT-165); inference spans three backends (Ollama Cloud API at $T=1.0$ single run in Dec~2026---supplemented by three-seed $T=1.0$ vLLM variance checks---self-hosted Modal vLLM at $T=0.0$, Modal serverless API at $T=0.0$); MATH-500 solver coverage is $58.4\%$ ($17.4\%$ omission precision); exact-span provenance does not guarantee semantic entailment (sub-clause span conservatism and span-citation laundering).\\
+Known Risks & MIRA-360 is templated; main seven-model paired splits are ambiguous by construction (determinate-$F^*$ control arms and external SC-5/Clarification baselines currently cover two models, GPT-OSS~20B and Gemma~4~31B); AR-LSAT-Paired uses Qwen4~35B-A3B gold formalizations (which may favour that model); DRAW-Paired underwent author quality filtering after initial compilation (kept separate from frozen MIRA-120 and AR-LSAT-165); inference spans three backends (Ollama Cloud API at $T=1.0$ single run in September and October 2026, supplemented by three-seed $T=1.0$ vLLM variance checks; self-hosted Modal vLLM at $T=0.0$, Modal serverless API at $T=0.0$); MATH-500 solver coverage is $58.4\%$ ($17.4\%$ omission precision); an exact quotation does not guarantee that the quoted text implies the constraint.\\
 Licensing & Code and newly constructed pairings/annotations are released under open academic terms at \url{https://github.com/tapu25z/DeGro}; upstream source texts inherit the licenses of MIRA-Math, DRAW-1K, ALG514, MATH-500, AR-LSAT, Mamo, and NL4Opt.\\
 \botrule
 \end{tabularx}

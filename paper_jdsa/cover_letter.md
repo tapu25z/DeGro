@@ -18,14 +18,14 @@ We believe the work suits the journal because it concerns the reliability of ana
 - This manuscript is original, has not been published previously, and is not under consideration for publication elsewhere.
 - All authors have approved the manuscript and agree with its submission to the *International Journal of Data Science and Analytics*.
 - The authors declare no competing financial or non-financial interests.
-- AI-assisted tools were used for prototype code, experiment scripts, and the restructuring and rewriting of the text. This use is disclosed in the manuscript. The human authors take full responsibility for the methodology, code, experiments, analyses, and claims.
+- AI-assisted tools helped write prototype code and the code used to run the experiments, and were used for the restructuring and rewriting of the text. This use is disclosed in the manuscript. The human authors take full responsibility for the methodology, code, experiments, analyses, and claims.
 
 Thank you very much for your time and consideration. We look forward to your editorial evaluation.
 
 Sincerely,
 
-**Tay Bui** (Corresponding Author)  
-Son Nguyen Thanh, Kiet Van Nguyen  
+**Kiet Van Nguyen** (Corresponding Author)  
+Tay Bui, Son Nguyen Thanh  
 Faculty of Information Science and Engineering  
 University of Information Technology, Vietnam National University Ho Chi Minh City, Vietnam  
-Email: 24521589@gm.uit.edu.vn
+Email: kietnv@uit.edu.vn
